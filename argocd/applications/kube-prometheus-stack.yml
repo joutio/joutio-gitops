@@ -34,6 +34,39 @@ spec:
           enabled: false
         kubeProxy:
           enabled: false
+        # API server : ~36 000 séries d'histogrammes que rien n'exploite ici, et ses règles SLO
+        # (burnrate, availability) étaient les plus coûteuses à évaluer (> 0,6 s par tour).
+        kubeApiServer:
+          enabled: false
+
+        # Règles par défaut des composants non scrapés sur k3s (évaluées pour rien sinon).
+        defaultRules:
+          rules:
+            etcd: false
+            kubeApiserverAvailability: false
+            kubeApiserverBurnrate: false
+            kubeApiserverHistogram: false
+            kubeApiserverSlos: false
+            kubeControllerManager: false
+            kubeProxy: false
+            kubeSchedulerAlerting: false
+            kubeSchedulerRecording: false
+            windows: false
+
+        kubelet:
+          serviceMonitor:
+            # Défaut du chart : 10 s, soit trois fois plus de travail pour kubelet et Prometheus.
+            cAdvisorInterval: 30s
+            # Sur k3s, le `/metrics` du kubelet expose tout le control-plane embarqué (apiserver, etcd,
+            # scheduler, kine… ~52 000 séries) : on n'en garde que les métriques du kubelet. Les
+            # chemins `/metrics/cadvisor` et `/metrics/probes` ne sont pas concernés.
+            metricRelabelings:
+              - action: drop
+                sourceLabels: [__name__, le]
+                regex: (csi_operations|storage_operation_duration)_seconds_bucket;(0.25|2.5|15|25|120|600)(\.0)?
+              - action: keep
+                sourceLabels: [__name__]
+                regex: (kubelet|volume_manager|storage_operation|csi_operations|plugin_manager|process|go)_.+
 
         prometheus:
           prometheusSpec:
