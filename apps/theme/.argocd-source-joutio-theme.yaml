@@ -1,0 +1,3 @@
+kustomize:
+  images:
+  - ghcr.io/joutio/theme:0.0.2
