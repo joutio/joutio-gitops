@@ -1,0 +1,3 @@
+kustomize:
+  images:
+  - ghcr.io/joutio/progression:0.0.2
