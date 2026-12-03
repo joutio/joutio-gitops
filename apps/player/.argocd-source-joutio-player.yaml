@@ -1,0 +1,3 @@
+kustomize:
+  images:
+  - ghcr.io/joutio/player:0.0.2
