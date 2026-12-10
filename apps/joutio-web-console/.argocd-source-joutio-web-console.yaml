@@ -1,0 +1,3 @@
+kustomize:
+  images:
+  - ghcr.io/joutio/joutio-web-console:0.1.0
