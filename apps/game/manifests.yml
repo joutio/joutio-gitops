@@ -8,11 +8,12 @@ metadata:
     app.kubernetes.io/component: axon
     app: joutio-game
 spec:
-  # Réplicas pilotés par le HPA (apps/game/autoscaling.yml) — ne pas fixer `replicas` ici.
-  # 1 à 2 pods : les groupes chauds game-flow-saga, game-projection et bot-player-saga sont à
-  # 2 segments (un par pod), le routage des commandes répartit les agrégats par hachage cohérent.
-  # Les deadlines courtes sont en mémoire : fenêtre de scale-down longue dans le HPA pour ne pas
-  # annuler les parties en cours (GameStallService les débloque après 2 min si le pod disparaît).
+  # 1 réplique : ses groupes chauds sont segmentés (un thread par segment dans le pod). Sur 2 nœuds,
+  # un 2ᵉ pod n'ajoute aucun CPU et coûte un saut de publication Kafka entre pods (campagne #9).
+  # Essai HPA 1–2 rejeté en campagne #15 : le 2ᵉ pod met ~5 min à prendre ses segments (lag 30–50 s),
+  # sature pi-node2 (3,99/4) sans gagner de CPU et dégrade les SLO (round_drift 43 s, 25 duels en échec).
+  # Le code multi-répliques (rééquilibreur, routage, segments) reste prêt pour un cluster plus grand.
+  replicas: 1
   strategy:
     type: RollingUpdate
     rollingUpdate:
