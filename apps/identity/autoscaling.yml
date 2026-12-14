@@ -12,7 +12,7 @@ spec:
     kind: Deployment
     name: joutio-identity
   minReplicas: 1
-  maxReplicas: 3
+  maxReplicas: 2
   metrics:
     - type: Resource
       resource:
@@ -20,6 +20,8 @@ spec:
         target:
           type: Utilization
           averageUtilization: 70
+  # Max 2 : l'identité plafonne à ~0,25 cœur à 100 VU et reste à 1 pod en pratique ; le 3ᵉ pod
+  # n'apportait rien et ajoutait ses consumers Kafka sur pi-node2 (campagne #15).
   behavior:
     # Le démarrage d'un pod (Spring, Hibernate, Axon) consomme 5 à 7 fois sa request CPU pendant
     # ~4 min : sans fenêtre, chaque déploiement montait au maximum de réplicas. On ne monte que sur
