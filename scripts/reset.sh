@@ -261,7 +261,7 @@ echo
 echo "  # sujets publiés (theme) :"
 kubectl -n "${JOUTIO_NS}" exec statefulset/postgres -- \
   psql -U joutio -d joutio_theme -tAc \
-  "SELECT count(*) FROM topic_entry WHERE status='PUBLISHED';" || true
+  "SELECT count(*) FROM topic WHERE status='PUBLISHED';" || true
 
 log "Terminé : infra vierge + données reseedées."
 
