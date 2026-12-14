@@ -8,10 +8,9 @@ metadata:
     app.kubernetes.io/component: axon
     app: joutio-game
 spec:
-  # Essai campagne #15 : 2 réplicas statiques (pods préchauffés, segments déjà répartis) pour
-  # mesurer proprement à 100 VU sans le rééquilibrage de 5 min du HPA. Sur pi-node2 saturé, le
-  # CPU total de game reste plafonné : à revertir si les SLO restent rouges.
-  replicas: 2
+  # Réplicas pilotés par le HPA (apps/game/autoscaling.yml) — ne pas fixer `replicas` ici.
+  # Défaut 1, max 3 ; les groupes chauds game-flow-saga et game-projection sont segmentés à 2
+  # (bot-player-saga à 1). Un 3ᵉ pod ne prend de segment qu'après split/évolution du rééquilibreur.
   strategy:
     type: RollingUpdate
     rollingUpdate:
