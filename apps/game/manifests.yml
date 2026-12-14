@@ -8,12 +8,10 @@ metadata:
     app.kubernetes.io/component: axon
     app: joutio-game
 spec:
-  # 1 réplique : ses groupes chauds sont segmentés (un thread par segment dans le pod). Sur 2 nœuds,
-  # un 2ᵉ pod n'ajoute aucun CPU et coûte un saut de publication Kafka entre pods (campagne #9).
-  # Essai HPA 1–2 rejeté en campagne #15 : le 2ᵉ pod met ~5 min à prendre ses segments (lag 30–50 s),
-  # sature pi-node2 (3,99/4) sans gagner de CPU et dégrade les SLO (round_drift 43 s, 25 duels en échec).
-  # Le code multi-répliques (rééquilibreur, routage, segments) reste prêt pour un cluster plus grand.
-  replicas: 1
+  # Essai campagne #15 : 2 réplicas statiques (pods préchauffés, segments déjà répartis) pour
+  # mesurer proprement à 100 VU sans le rééquilibrage de 5 min du HPA. Sur pi-node2 saturé, le
+  # CPU total de game reste plafonné : à revertir si les SLO restent rouges.
+  replicas: 2
   strategy:
     type: RollingUpdate
     rollingUpdate:
