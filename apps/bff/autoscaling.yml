@@ -12,9 +12,10 @@ spec:
     kind: Deployment
     name: joutio-bff
   # Min 1 au repos (sobriété) : un rollout reste sans coupure (maxSurge), la perte du nœud du pod
-  # coupe les sessions STOMP le temps de le replanifier.
+  # coupe les sessions STOMP le temps de le replanifier. Max 2 : à 100 VU le CPU BFF agrégé tient
+  # sous 2 pods ; le 3ᵉ pod n'arrivait qu'en fin de run et saturait pi-node2 (campagne #15).
   minReplicas: 1
-  maxReplicas: 3
+  maxReplicas: 2
   metrics:
     - type: Resource
       resource:
