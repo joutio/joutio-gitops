@@ -1,0 +1,46 @@
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: joutio-game
+  namespace: joutio-prod
+  labels:
+    app.kubernetes.io/part-of: joutio
+    app: joutio-game
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: joutio-game
+  # 1 à 2 réplicas : plafond de parallélisme des processeurs segmentés (2 segments par groupe
+  # chaud : game-flow-saga, game-projection, bot-player-saga). Au-delà, un 3ᵉ pod ne prendrait
+  # aucun segment et n'ajouterait que des consumers Kafka.
+  minReplicas: 1
+  maxReplicas: 2
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          # Request CPU = 200m : un pourcentage de la request déclencherait à 140m. On cible la
+          # consommation absolue par pod (game tourne à 1 cœur au plafond ; au-delà de 700m par pod
+          # au repos/charge, on ajoute le 2ᵉ réplica).
+          type: AverageValue
+          averageValue: 700m
+  behavior:
+    scaleUp:
+      # Réactif sur les rampes de campagne : pas de fenêtre, 1 pod dès que la charge dépasse la cible.
+      stabilizationWindowSeconds: 0
+      selectPolicy: Max
+      policies:
+        - type: Pods
+          value: 1
+          periodSeconds: 60
+    scaleDown:
+      # Les deadlines courtes (< 5 min) sont en mémoire sur le pod : un scale-down perd les manches en
+      # cours (GameStallService annule après 2 min). On attend 15 min de charge basse avant de retirer
+      # un pod, et on surveille GAME_STALLED pendant les campagnes.
+      stabilizationWindowSeconds: 900
+      policies:
+        - type: Pods
+          value: 1
+          periodSeconds: 300
