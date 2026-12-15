@@ -302,6 +302,11 @@ data:
               "refId": "B",
               "expr": "sum(rate(k6_answer_errors_total{run=~\"$run\"}[1m]))",
               "legendFormat": "réponses refusées"
+            },
+            {
+              "refId": "C",
+              "expr": "sum by (kind) (rate(k6_bot_answer_missing_total{run=~\"$run\"}[1m]))",
+              "legendFormat": "bot sans réponse {{kind}}"
             }
           ]
         },
@@ -536,7 +541,7 @@ data:
         {
           "id": 13,
           "type": "timeseries",
-          "title": "Latence de push p95",
+          "title": "Réponse du bot : retard p95 et manquées",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
@@ -570,16 +575,11 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "max(k6_push_latency_p95{run=~\"$run\"})",
-              "legendFormat": "p95"
-            },
-            {
-              "refId": "B",
-              "expr": "max(k6_push_latency_max{run=~\"$run\"})",
-              "legendFormat": "max"
+              "expr": "max by (kind) (k6_bot_answer_lag_p95{run=~\"$run\"})",
+              "legendFormat": "retard {{kind}}"
             }
           ],
-          "description": "Réception d'une trame − horodatage serveur de l'événement (seuil 1 s)."
+          "description": "Arrivée de la réponse du bot − instant prévu (deadline BOT_ANSWERS). Remplace la latence de push (retirée) ; les réponses manquées sont dans le panneau des incidents."
         },
         {
           "id": 14,
@@ -688,11 +688,416 @@ data:
           ]
         },
         {
+          "id": 17,
+          "type": "row",
+          "title": "Serveur sous charge (Prometheus des services)",
+          "collapsed": false,
+          "gridPos": {
+            "h": 1,
+            "w": 24,
+            "x": 0,
+            "y": 42
+          },
+          "panels": []
+        },
+        {
+          "id": 18,
+          "type": "timeseries",
+          "title": "Âge des événements p95 par processor",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 8,
+            "x": 0,
+            "y": 43
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "custom": {
+                "fillOpacity": 10,
+                "lineWidth": 1
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "histogram_quantile(0.95, sum by (application, processor, le) (rate(joutio_axon_event_age_seconds_bucket{application=~\"joutio-.*\"}[1m])))",
+              "legendFormat": "{{application}} {{processor}}"
+            }
+          ],
+          "description": "Publication → traitement, hors replay. Objectif < 500 ms pour game-projection et game-flow-saga à 100 VU."
+        },
+        {
+          "id": 19,
+          "type": "timeseries",
+          "title": "Retard des deadlines p95",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 8,
+            "x": 8,
+            "y": 43
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "custom": {
+                "fillOpacity": 10,
+                "lineWidth": 1
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "histogram_quantile(0.95, sum by (application, deadline, le) (rate(joutio_axon_deadline_delay_seconds_bucket{application=~\"joutio-.*\"}[1m])))",
+              "legendFormat": "{{application}} {{deadline}}"
+            }
+          ],
+          "description": "Déclenchement réel − instant prévu. Cause directe de round_drift et bot_answer_lag."
+        },
+        {
+          "id": 20,
+          "type": "timeseries",
+          "title": "Bus de commandes p95 (top 10)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 8,
+            "x": 16,
+            "y": 43
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "custom": {
+                "fillOpacity": 10,
+                "lineWidth": 1
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "topk(10, histogram_quantile(0.95, sum by (command, le) (rate(joutio_axon_command_transport_seconds_bucket{application=~\"joutio-.*\"}[1m]))))",
+              "legendFormat": "{{command}}"
+            }
+          ],
+          "description": "Aller-retour d'une commande distribuée, traitement du pair compris."
+        },
+        {
+          "id": 21,
+          "type": "timeseries",
+          "title": "Sessions STOMP et relais vivants",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 8,
+            "x": 0,
+            "y": 51
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "custom": {
+                "fillOpacity": 10,
+                "lineWidth": 1
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum by (pod) (joutio_bff_stomp_sessions)",
+              "legendFormat": "sessions {{pod}}"
+            },
+            {
+              "refId": "B",
+              "expr": "sum by (pod) (joutio_bff_live_relays)",
+              "legendFormat": "relais {{pod}}"
+            }
+          ],
+          "description": "Après un run, sessions et relais reviennent à 0 en moins d'une minute."
+        },
+        {
+          "id": 22,
+          "type": "timeseries",
+          "title": "Relais d'une mise à jour vers STOMP, max (top 10)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 8,
+            "x": 8,
+            "y": 51
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "custom": {
+                "fillOpacity": 10,
+                "lineWidth": 1
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "topk(10, max by (query) (joutio_bff_live_relay_seconds_max{application=~\"joutio-.*\"}))",
+              "legendFormat": "{{query}}"
+            }
+          ],
+          "description": "Durée de diffusion d'une valeur de requête vivante par le BFF (maximum glissant ; timer sans histogramme)."
+        },
+        {
+          "id": 23,
+          "type": "timeseries",
+          "title": "Retard des processors (messages)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 8,
+            "x": 16,
+            "y": 51
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "custom": {
+                "fillOpacity": 10,
+                "lineWidth": 1
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "max by (application, processor) (joutio_axon_console_processor_lag{application=~\"joutio-.*\"})",
+              "legendFormat": "{{application}} {{processor}}"
+            }
+          ],
+          "description": "Messages non lus par segment, relevés toutes les 30 s."
+        },
+        {
+          "id": 24,
+          "type": "timeseries",
+          "title": "Attente d'appariement p95 (serveur)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 8,
+            "x": 0,
+            "y": 59
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "custom": {
+                "fillOpacity": 10,
+                "lineWidth": 1
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "histogram_quantile(0.95, sum by (outcome, le) (rate(joutio_matchmaking_wait_seconds_bucket{application=~\"joutio-.*\"}[1m])))",
+              "legendFormat": "{{outcome}}"
+            }
+          ],
+          "description": "Ticket → appariement, mesuré par matchmaking."
+        },
+        {
+          "id": 25,
+          "type": "timeseries",
+          "title": "Issues des recherches /s",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 8,
+            "x": 8,
+            "y": 59
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "ops",
+              "custom": {
+                "fillOpacity": 10,
+                "lineWidth": 1
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum by (outcome) (rate(joutio_matchmaking_outcomes_total[1m]))",
+              "legendFormat": "{{outcome}}"
+            }
+          ],
+          "description": "MATCHED, CANCELLED, EXPIRED, FAILED."
+        },
+        {
+          "id": 26,
+          "type": "timeseries",
+          "title": "Parties créées /s",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 8,
+            "x": 16,
+            "y": 59
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "ops",
+              "custom": {
+                "fillOpacity": 10,
+                "lineWidth": 1
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum by (opponent) (rate(joutio_game_started_total[1m]))",
+              "legendFormat": "{{opponent}}"
+            }
+          ],
+          "description": "Par type d'adversaire (bot, human)."
+        },
+        {
           "type": "text",
           "title": "Cluster sous charge",
           "gridPos": {
             "x": 0,
-            "y": 42,
+            "y": 67,
             "w": 24,
             "h": 3
           },
@@ -717,5 +1122,5 @@ data:
           "icon": "external link"
         }
       ],
-      "description": "Campagnes k6 (remote write) : charge injectée et signaux d'architecture."
+      "description": "Campagnes k6 (remote write) : charge injectée, signaux d'architecture et métriques serveur sous charge."
     }

@@ -32,7 +32,8 @@ Apps : `bff`, `identity`, `theme`, `matchmaking`, `player`, `progression`, `game
   invisible du bus ([axon](../../docs/backend/axon.md#bus-grpc-entre-pods)).
 - Un Deployment piloté par HPA ne fixe pas `replicas`.
 - Placement : chaque service préfère un nœud sans Postgres ni Kafka (anti-affinité `preferred` sur `app: postgres|kafka`),
-  pas d'étalement par nœud. Les requests CPU suivent l'usage mesuré sous charge : le scheduler place sur elles.
+  pas d'étalement par nœud. Seule exception : game préfère le nœud de Postgres
+  ([exploitation](../../docs/ops/exploitation.md#dépôt-gitops)). Les requests CPU suivent l'usage mesuré sous charge : le scheduler place sur elles.
 - matchmaking et game : 1 réplique, groupes chauds segmentés dans le pod. Passer à 2 répliques n'a de sens qu'avec un
   nœud de plus ; ne jamais dépasser le nombre de segments de `joutio.axon.processors`.
 - Sondes tolérantes à la saturation sur tous les services. Ne pas les resserrer sans mesure.

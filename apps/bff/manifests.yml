@@ -10,8 +10,8 @@ metadata:
     # consomme Kafka, mais n'est pas un fournisseur — inutile de le rendre découvrable.
 spec:
   # Réplicas pilotés par le HPA (apps/bff/autoscaling.yml) — ne pas fixer `replicas` ici.
-  # Multi-réplique sûr : les groupes de fan-out STOMP sont instance-scopés (consommation
-  # complète par pod, tokens suffixés — cf. SDK) et le Web Push reste sur un groupe global unique.
+  # Multi-réplique sûr : chaque pod relaie les requêtes de ses propres sessions STOMP, et le push
+  # reste sur un groupe global unique.
   selector:
     matchLabels:
       app.kubernetes.io/part-of: joutio
@@ -67,9 +67,7 @@ spec:
             limits:
               cpu: "1"
               memory: 1Gi
-          # Sondes dédiées : la readiness attend que les groupes instance-scopés (fan-out STOMP) aient
-          # rattrapé le flux Kafka, sinon un pod ajouté pousse ses notifications ~30 s en retard
-          # (campagne #9). Startup et liveness n'en dépendent pas : un rattrapage lent ne tue pas le pod.
+          # Sondes dédiées : startup et liveness sur /liveness, readiness sur /readiness.
           startupProbe:
             httpGet:
               path: /actuator/health/liveness

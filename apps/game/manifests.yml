@@ -8,9 +8,9 @@ metadata:
     app.kubernetes.io/component: axon
     app: joutio-game
 spec:
-  # Réplicas pilotés par le HPA (apps/game/autoscaling.yml) — ne pas fixer `replicas` ici.
-  # Défaut 1, max 3 ; les groupes chauds game-flow-saga et game-projection sont segmentés à 2
-  # (bot-player-saga à 1). Un 3ᵉ pod ne prend de segment qu'après split/évolution du rééquilibreur.
+  # Une réplique, sans HPA : un 2ᵉ pod met ~5 min à reprendre ses segments et sature pi-node2 (campagne #15).
+  # Le débit vient du CPU du pod (2 cœurs) et des segments de game-flow-saga et game-projection (2 chacun).
+  replicas: 1
   strategy:
     type: RollingUpdate
     rollingUpdate:
@@ -29,10 +29,11 @@ spec:
     spec:
       imagePullSecrets:
         - name: ghcr-pull
-      # Services hors du nœud des données (Postgres, Kafka) : il sature le premier sous charge
-      # (campagne #9). Préférence seulement : si l'autre nœud n'a plus de place, on y retourne.
+      # Exception à la règle de placement : game va à côté de Postgres. pi-node2 sature à 100 VU avec tous les
+      # autres services (3,99/4 cœurs) quand pi-node1 reste à 1,5/4 (campagne #15) ; game y gagne aussi la latence
+      # de ses lectures-écritures de projection. Préférence seulement.
       affinity:
-        podAntiAffinity:
+        podAffinity:
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               podAffinityTerm:
@@ -41,7 +42,7 @@ spec:
                   matchExpressions:
                     - key: app
                       operator: In
-                      values: [postgres, kafka]
+                      values: [postgres]
       containers:
         - name: joutio-game
           image: ghcr.io/joutio/game:0.0.1
@@ -49,6 +50,9 @@ spec:
           env:
             - name: SPRING_PROFILES_ACTIVE
               value: prod
+            # Heap à la moitié de la limite (défaut JVM : un quart, soit ~179 Mo utiles en SerialGC, saturés à 100 VU).
+            - name: JAVA_TOOL_OPTIONS
+              value: -XX:MaxRAMPercentage=50
           envFrom:
             - configMapRef:
                 name: joutio-common-config
@@ -59,11 +63,12 @@ spec:
             - secretRef:
                 name: joutio-game-secret
           resources:
+            # Request à 1 cœur pour réserver la place sur le nœud ; limite à 2 (97 % de throttling à 1 cœur en #15).
             requests:
-              cpu: 200m
-              memory: 448Mi
-            limits:
               cpu: "1"
+              memory: 640Mi
+            limits:
+              cpu: "2"
               memory: 1Gi
           startupProbe:
             httpGet:
@@ -130,3 +135,5 @@ data:
   JOUTIO_DB_NAME: joutio_game
   # URL publique du serveur OpenAPI (acces via le gateway).
   MICROSERVICE_SWAGGER_SERVER_URL: https://api.joutio.com/game-service
+  # Pool à 10 (5 pour les autres services, joutio-common-config) : 5/5 et 8 en attente à 100 VU (campagne #15).
+  SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "10"
