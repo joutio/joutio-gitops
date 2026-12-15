@@ -2194,8 +2194,8 @@ data:
         },
         {
           "type": "timeseries",
-          "title": "Requêtes gRPC : latence moyenne",
-          "description": "Requêtes envoyées à un pair par le bus gRPC (côté dispatcher, réseau compris), par type de requête.",
+          "title": "Requêtes gRPC : latence p95",
+          "description": "Requêtes envoyées à un pair par le bus gRPC (côté dispatcher, réseau et traitement compris), par type de requête.",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
@@ -2207,7 +2207,7 @@ data:
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "label_replace(sum by (query) (rate(joutio_axon_grpc_query_seconds_sum{application=~\"$application\", pod=~\"$pod\"}[5m])) / sum by (query) (rate(joutio_axon_grpc_query_seconds_count{application=~\"$application\", pod=~\"$pod\"}[5m])), \"query\", \"$1\", \"query\", \".*\\\\.(.*)\")",
+              "expr": "label_replace(histogram_quantile(0.95, sum by (query, le) (rate(joutio_axon_grpc_query_seconds_bucket{application=~\"$application\", pod=~\"$pod\"}[5m]))), \"query\", \"$1\", \"query\", \".*\\\\.(.*)\")",
               "legendFormat": "{{query}}"
             }
           ],
@@ -2267,7 +2267,7 @@ data:
         {
           "type": "timeseries",
           "title": "Requêtes gRPC en échec",
-          "description": "Erreurs et délais dépassés (joutio.axon.grpc.query-timeout) par type de requête.",
+          "description": "Refus du handler (failure), erreurs de transport (error) et délais dépassés (timeout, joutio.axon.grpc.query-timeout) par type de requête.",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"

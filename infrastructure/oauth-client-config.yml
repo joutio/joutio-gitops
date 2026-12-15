@@ -1,5 +1,5 @@
-# Client OAuth2 M2M `server-client` (client_credentials) requis par le RestTemplate tokenisé
-# du SDK pour interroger les `/command-capabilities` des pairs (bus Axon distribué).
+# Client OAuth2 M2M `server-client` (client_credentials) : jeton exigé par le bus gRPC entre pods
+# du SDK et par l'agent de la console Axon.
 #
 # Le secret est fourni par chaque service via le secret scellé
 # `SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_SERVER_CLIENT_CLIENT_SECRET`.

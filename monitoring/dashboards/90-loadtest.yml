@@ -823,11 +823,11 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "topk(10, histogram_quantile(0.95, sum by (command, le) (rate(joutio_axon_command_transport_seconds_bucket{application=~\"joutio-.*\"}[1m]))))",
+              "expr": "topk(10, histogram_quantile(0.95, sum by (command, le) (rate(joutio_axon_grpc_command_seconds_bucket{application=~\"joutio-.*\"}[1m]))))",
               "legendFormat": "{{command}}"
             }
           ],
-          "description": "Aller-retour d'une commande distribuée, traitement du pair compris."
+          "description": "Aller-retour d'une commande envoyée à un pair par le bus gRPC, traitement du pair compris (les commandes traitées sur place n'y figurent pas)."
         },
         {
           "id": 21,
