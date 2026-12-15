@@ -7,7 +7,6 @@ resources:
   - ingress.yml
   - ingress-go.yml
   - sealed-secret.yml
-  - push-sealed-secret.yml
 images:
   - name: ghcr.io/joutio/bff
     newTag: "0.0.1"

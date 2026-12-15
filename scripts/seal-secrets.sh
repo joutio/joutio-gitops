@@ -69,13 +69,6 @@ seal_service() {
     "$(server_client_secret)"
 }
 
-# Secret additionnel du BFF : clé privée VAPID (Web Push). Séparé du secret principal pour ne
-# pas avoir à le resceller en entier ; la clé publique va dans le ConfigMap `joutio-bff-config`.
-seal_bff_push() {
-  seal_generic joutio-prod joutio-bff-push apps/bff/push-sealed-secret.yml \
-    --from-literal=JOUTIO_PUSH_VAPID_PRIVATE_KEY="${JOUTIO_PUSH_VAPID_PRIVATE_KEY:?JOUTIO_PUSH_VAPID_PRIVATE_KEY manquant}"
-}
-
 # Secret racine MinIO (StatefulSet + hook d'init `minio-init`).
 seal_minio() {
   seal_generic joutio-prod joutio-minio-secret apps/minio/sealed-secret.yml \
@@ -204,7 +197,6 @@ seal_all() {
   for svc in theme game matchmaking player progression leaderboard notification console bff; do
     seal_service "${svc}"
   done
-  seal_bff_push
   seal_minio
   seal_bff_media
 }
@@ -223,11 +215,10 @@ case "${1:-all}" in
   argocd-registry) seal_argocd_registry ;;
   monitoring) seal_monitoring ;;
   theme|game|matchmaking|player|progression|leaderboard|notification|console|bff) seal_service "$1" ;;
-  bff-push) seal_bff_push ;;
   minio) seal_minio ;;
   bff-media) seal_bff_media ;;
   *)
-    echo "usage: $0 [all|infra|ghcr-pull|argocd-repo-creds|argocd-registry|monitoring|identity|identity-facebook|identity-mail|identity-grafana|identity-argocd|argocd-oidc|theme|game|matchmaking|player|progression|leaderboard|notification|console|bff|bff-push|minio|bff-media]" >&2
+    echo "usage: $0 [all|infra|ghcr-pull|argocd-repo-creds|argocd-registry|monitoring|identity|identity-facebook|identity-mail|identity-grafana|identity-argocd|argocd-oidc|theme|game|matchmaking|player|progression|leaderboard|notification|console|bff|minio|bff-media]" >&2
     exit 1
     ;;
 esac

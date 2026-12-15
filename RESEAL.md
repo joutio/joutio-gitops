@@ -12,7 +12,7 @@ Les valeurs sont stockées **hors du dépôt** dans :
 ```
 
 Ce fichier ne doit **jamais** être commité ni affiché dans un terminal partagé. Il contient
-les secrets générés (Postgres, JWK identity, client secrets OIDC, VAPID, MinIO, média,
+les secrets générés (Postgres, JWK identity, client secrets OIDC, MinIO, média,
 Grafana admin, Google, Resend, GHCR).
 
 > Le token Telegram ne peut pas être régénéré sans BotFather ; il est réutilisé.
@@ -81,7 +81,7 @@ export SEALED_SECRETS_CERT=/tmp/joutio-sealed-secrets.pem
 ./scripts/seal-secrets.sh monitoring
 ```
 
-`all` scelle `infra`, `ghcr-pull`, `identity`, les 9 services, `bff-push`, `minio` et
+`all` scelle `infra`, `ghcr-pull`, `identity`, les 9 services, `minio` et
 `bff-media`. Il saute `identity-facebook` si `JOUTIO_OAUTH2_FACEBOOK_SECRET` est absent.
 
 ### 3. Vérifier
@@ -105,10 +105,6 @@ done
 
 ## Points d'exploitation
 
-- **VAPID** : la clé publique est dans `apps/bff/manifests.yml`
-  (`JOUTIO_PUSH_VAPID_PUBLIC_KEY`) et doit correspondre à la clé privée scellée dans
-  `apps/bff/push-sealed-secret.yml`. Une rotation invalide les abonnements Web Push
-  existants.
 - **ArgoCD OIDC** : `argocd/config` et `monitoring/secrets` sont **auto-synchronisés**
   sur le cluster. Après le déploiement de `joutio-prod`, il faut mettre à jour
   `argocd-secret` (`oidc.clientSecret`) et `argocd-cm` (`oidc.config`), puis redémarrer
@@ -121,7 +117,6 @@ done
 
 - `infrastructure/sealed-secret.yml`
 - `infrastructure/registry-secret.yml`
-- `apps/bff/push-sealed-secret.yml`
 - `apps/bff/sealed-secret.yml`
 - `apps/console/sealed-secret.yml`
 - `apps/game/sealed-secret.yml`

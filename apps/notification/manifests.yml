@@ -121,4 +121,6 @@ metadata:
   namespace: joutio-prod
 data:
   JOUTIO_DB_NAME: joutio_notification
+  # Notifications mobiles via Expo Push Service (identifiants FCM gérés dans Expo).
+  JOUTIO_EXPO_PUSH_ENABLED: "true"
   MICROSERVICE_SWAGGER_SERVER_URL: https://api.joutio.com/notification-service
