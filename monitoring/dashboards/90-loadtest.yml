@@ -832,7 +832,7 @@ data:
         {
           "id": 21,
           "type": "timeseries",
-          "title": "Sessions STOMP et relais vivants",
+          "title": "Sessions STOMP",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
@@ -868,57 +868,9 @@ data:
               "refId": "A",
               "expr": "sum by (pod) (joutio_bff_stomp_sessions)",
               "legendFormat": "sessions {{pod}}"
-            },
-            {
-              "refId": "B",
-              "expr": "sum by (pod) (joutio_bff_live_relays)",
-              "legendFormat": "relais {{pod}}"
             }
           ],
-          "description": "Après un run, sessions et relais reviennent à 0 en moins d'une minute."
-        },
-        {
-          "id": 22,
-          "type": "timeseries",
-          "title": "Relais d'une mise à jour vers STOMP, max (top 10)",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "gridPos": {
-            "h": 8,
-            "w": 8,
-            "x": 8,
-            "y": 51
-          },
-          "fieldConfig": {
-            "defaults": {
-              "unit": "s",
-              "custom": {
-                "fillOpacity": 10,
-                "lineWidth": 1
-              }
-            },
-            "overrides": []
-          },
-          "options": {
-            "legend": {
-              "displayMode": "list",
-              "placement": "bottom"
-            },
-            "tooltip": {
-              "mode": "multi",
-              "sort": "desc"
-            }
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "expr": "topk(10, max by (query) (joutio_bff_live_relay_seconds_max{application=~\"joutio-.*\"}))",
-              "legendFormat": "{{query}}"
-            }
-          ],
-          "description": "Durée de diffusion d'une valeur de requête vivante par le BFF (maximum glissant ; timer sans histogramme)."
+          "description": "Après un run, les sessions reviennent à 0 en moins d'une minute."
         },
         {
           "id": 23,

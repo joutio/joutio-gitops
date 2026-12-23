@@ -202,8 +202,8 @@ data:
         },
         {
           "type": "timeseries",
-          "title": "Réponses de duel refusées (après échéance + 1 s de grâce)",
-          "description": "",
+          "title": "Réponses de duel refusées par game",
+          "description": "AnswerQuestionCommand en échec côté game : réponse après l'échéance (+ 1 s de grâce), manche close ou partie finie.",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
@@ -215,7 +215,7 @@ data:
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "sum by (pod) (increase(joutio_commands_refused_total{application=\"joutio-bff\", command=\"answer-question\", type=\"urn:joutio:game:answerAfterDeadline\", pod=~\"$pod\"}[5m]))",
+              "expr": "sum by (pod) (increase(joutio_axon_commands_total{application=\"joutio-game\", name=\"AnswerQuestionCommand\", result=\"failure\"}[5m]))",
               "legendFormat": "{{pod}}"
             }
           ],

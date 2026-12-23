@@ -481,7 +481,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(increase(joutio_room_invitations_total{application=\"joutio-matchmaking\", outcome=\"SENT\"}[$__range]))",
+              "expr": "sum(increase(joutio_challenges_total{application=\"joutio-matchmaking\", outcome=\"SENT\"}[$__range]))",
               "instant": true
             }
           ]
@@ -527,7 +527,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(increase(joutio_room_invitations_total{application=\"joutio-matchmaking\", outcome=\"ACCEPTED\"}[$__range]))",
+              "expr": "sum(increase(joutio_challenges_total{application=\"joutio-matchmaking\", outcome=\"ACCEPTED\"}[$__range]))",
               "instant": true
             }
           ]
@@ -536,7 +536,7 @@ data:
           "id": 13,
           "type": "stat",
           "title": "Taux d'acceptation des défis",
-          "description": "Défis acceptés / défis envoyés sur la période (joutio_room_invitations_total, revanches comprises).",
+          "description": "Défis acceptés / défis envoyés sur la période (joutio_challenges_total, revanches comprises).",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
@@ -584,7 +584,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "(sum(increase(joutio_room_invitations_total{application=\"joutio-matchmaking\", outcome=\"ACCEPTED\"}[$__range])) / clamp_min(sum(increase(joutio_room_invitations_total{application=\"joutio-matchmaking\", outcome=\"SENT\"}[$__range])), 1)) and (sum(increase(joutio_room_invitations_total{application=\"joutio-matchmaking\", outcome=\"SENT\"}[$__range])) > 0)",
+              "expr": "(sum(increase(joutio_challenges_total{application=\"joutio-matchmaking\", outcome=\"ACCEPTED\"}[$__range])) / clamp_min(sum(increase(joutio_challenges_total{application=\"joutio-matchmaking\", outcome=\"SENT\"}[$__range])), 1)) and (sum(increase(joutio_challenges_total{application=\"joutio-matchmaking\", outcome=\"SENT\"}[$__range])) > 0)",
               "instant": true
             }
           ]
@@ -634,7 +634,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(increase(joutio_room_invitations_total{application=\"joutio-matchmaking\", outcome=\"CANCELLED\"}[$__range]))",
+              "expr": "sum(increase(joutio_challenges_total{application=\"joutio-matchmaking\", outcome=\"CANCELLED\"}[$__range]))",
               "instant": true
             }
           ]
@@ -680,7 +680,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(increase(joutio_room_invitations_total{application=\"joutio-matchmaking\", outcome=\"DECLINED\"}[$__range]))",
+              "expr": "sum(increase(joutio_challenges_total{application=\"joutio-matchmaking\", outcome=\"DECLINED\"}[$__range]))",
               "instant": true
             }
           ]
@@ -726,7 +726,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(increase(joutio_room_invitations_total{application=\"joutio-matchmaking\", outcome=\"EXPIRED\"}[$__range]))",
+              "expr": "sum(increase(joutio_challenges_total{application=\"joutio-matchmaking\", outcome=\"EXPIRED\"}[$__range]))",
               "instant": true
             }
           ]
@@ -1783,27 +1783,27 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(increase(joutio_room_invitations_total{application=\"joutio-matchmaking\", outcome=\"SENT\"}[1d]))",
+              "expr": "sum(increase(joutio_challenges_total{application=\"joutio-matchmaking\", outcome=\"SENT\"}[1d]))",
               "legendFormat": "créés"
             },
             {
               "refId": "B",
-              "expr": "sum(increase(joutio_room_invitations_total{application=\"joutio-matchmaking\", outcome=\"ACCEPTED\"}[1d]))",
+              "expr": "sum(increase(joutio_challenges_total{application=\"joutio-matchmaking\", outcome=\"ACCEPTED\"}[1d]))",
               "legendFormat": "acceptés"
             },
             {
               "refId": "C",
-              "expr": "sum(increase(joutio_room_invitations_total{application=\"joutio-matchmaking\", outcome=\"DECLINED\"}[1d]))",
+              "expr": "sum(increase(joutio_challenges_total{application=\"joutio-matchmaking\", outcome=\"DECLINED\"}[1d]))",
               "legendFormat": "déclinés"
             },
             {
               "refId": "D",
-              "expr": "sum(increase(joutio_room_invitations_total{application=\"joutio-matchmaking\", outcome=\"CANCELLED\"}[1d]))",
+              "expr": "sum(increase(joutio_challenges_total{application=\"joutio-matchmaking\", outcome=\"CANCELLED\"}[1d]))",
               "legendFormat": "annulés"
             },
             {
               "refId": "E",
-              "expr": "sum(increase(joutio_room_invitations_total{application=\"joutio-matchmaking\", outcome=\"EXPIRED\"}[1d]))",
+              "expr": "sum(increase(joutio_challenges_total{application=\"joutio-matchmaking\", outcome=\"EXPIRED\"}[1d]))",
               "legendFormat": "expirés"
             }
           ]
@@ -2074,7 +2074,7 @@ data:
         {
           "id": 46,
           "type": "row",
-          "title": "Télémétrie — Activation",
+          "title": "Télémétrie — Erreurs client",
           "collapsed": false,
           "gridPos": {
             "h": 1,
@@ -2082,190 +2082,6 @@ data:
             "x": 0,
             "y": 55
           }
-        },
-        {
-          "id": 47,
-          "type": "stat",
-          "title": "Duels lancés",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "gridPos": {
-            "h": 4,
-            "w": 4,
-            "x": 0,
-            "y": 56
-          },
-          "fieldConfig": {
-            "defaults": {
-              "unit": "short",
-              "decimals": 0,
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "green",
-                    "value": null
-                  }
-                ]
-              }
-            },
-            "overrides": []
-          },
-          "options": {
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ]
-            },
-            "colorMode": "value",
-            "graphMode": "none"
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "expr": "sum(increase(joutio_product_events_total{event=\"duel_start_requested\"}[$__range]))"
-            }
-          ]
-        },
-        {
-          "id": 48,
-          "type": "stat",
-          "title": "Premiers duels",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "gridPos": {
-            "h": 4,
-            "w": 4,
-            "x": 4,
-            "y": 56
-          },
-          "fieldConfig": {
-            "defaults": {
-              "unit": "short",
-              "decimals": 0,
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "green",
-                    "value": null
-                  }
-                ]
-              }
-            },
-            "overrides": []
-          },
-          "options": {
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ]
-            },
-            "colorMode": "value",
-            "graphMode": "none"
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "expr": "sum(increase(joutio_product_events_total{event=\"duel_start_requested\",first=\"true\"}[$__range]))"
-            }
-          ]
-        },
-        {
-          "id": 49,
-          "type": "stat",
-          "title": "Recherches expirées",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "gridPos": {
-            "h": 4,
-            "w": 4,
-            "x": 8,
-            "y": 56
-          },
-          "fieldConfig": {
-            "defaults": {
-              "unit": "short",
-              "decimals": 0,
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "green",
-                    "value": null
-                  }
-                ]
-              }
-            },
-            "overrides": []
-          },
-          "options": {
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ]
-            },
-            "colorMode": "value",
-            "graphMode": "none"
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "expr": "sum(increase(joutio_product_events_total{event=\"matchmaking_expired\"}[$__range]))"
-            }
-          ]
-        },
-        {
-          "id": 50,
-          "type": "stat",
-          "title": "Résultats consultés",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "gridPos": {
-            "h": 4,
-            "w": 4,
-            "x": 12,
-            "y": 56
-          },
-          "fieldConfig": {
-            "defaults": {
-              "unit": "short",
-              "decimals": 0,
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "green",
-                    "value": null
-                  }
-                ]
-              }
-            },
-            "overrides": []
-          },
-          "options": {
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ]
-            },
-            "colorMode": "value",
-            "graphMode": "none"
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "expr": "sum(increase(joutio_product_events_total{event=\"result_viewed\"}[$__range]))"
-            }
-          ]
         },
         {
           "id": 51,
@@ -2278,7 +2094,7 @@ data:
           "gridPos": {
             "h": 4,
             "w": 4,
-            "x": 16,
+            "x": 0,
             "y": 56
           },
           "fieldConfig": {
@@ -2326,48 +2142,6 @@ data:
           }
         },
         {
-          "id": 53,
-          "type": "timeseries",
-          "title": "Duels lancés par mode",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "gridPos": {
-            "h": 8,
-            "w": 12,
-            "x": 0,
-            "y": 61
-          },
-          "fieldConfig": {
-            "defaults": {
-              "unit": "short",
-              "custom": {
-                "fillOpacity": 10,
-                "lineWidth": 1,
-                "showPoints": "never"
-              }
-            },
-            "overrides": []
-          },
-          "options": {
-            "legend": {
-              "displayMode": "list",
-              "placement": "bottom"
-            },
-            "tooltip": {
-              "mode": "multi"
-            }
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "expr": "sum by (mode) (increase(joutio_product_events_total{event=\"duel_start_requested\"}[5m]))",
-              "legendFormat": "{{mode}}"
-            }
-          ]
-        },
-        {
           "id": 54,
           "type": "timeseries",
           "title": "Erreurs client par type",
@@ -2377,8 +2151,8 @@ data:
           },
           "gridPos": {
             "h": 8,
-            "w": 12,
-            "x": 12,
+            "w": 24,
+            "x": 0,
             "y": 61
           },
           "fieldConfig": {
@@ -2456,65 +2230,6 @@ data:
               "queryType": "range"
             }
           ]
-        },
-        {
-          "type": "stat",
-          "title": "Part des duels contre le bot",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "description": "Résultats consultés après un duel contre le bot, sur tous les résultats consultés.",
-          "gridPos": {
-            "x": 20,
-            "y": 56,
-            "w": 4,
-            "h": 4
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${datasource}"
-              },
-              "expr": "sum(increase(joutio_product_events_total{event=\"result_viewed\", bot=\"true\"}[$__range])) / clamp_min(sum(increase(joutio_product_events_total{event=\"result_viewed\"}[$__range])), 1)",
-              "legendFormat": ""
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "unit": "percentunit",
-              "decimals": 0,
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "green",
-                    "value": null
-                  }
-                ]
-              },
-              "color": {
-                "mode": "thresholds"
-              }
-            },
-            "overrides": []
-          },
-          "options": {
-            "colorMode": "value",
-            "graphMode": "none",
-            "justifyMode": "auto",
-            "textMode": "auto",
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ],
-              "fields": "",
-              "values": false
-            }
-          },
-          "id": 57
         }
       ],
       "description": "Activité produit (événements Axon) et télémétrie client (activation, erreurs, part du bot)."
