@@ -1,0 +1,51 @@
+# La connexion : identity.joutio.com reste l'émetteur des jetons.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: joutio-app-identity
+  namespace: joutio-prod
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - identity.joutio.com
+      secretName: identity-joutio-com-tls
+  rules:
+    - host: identity.joutio.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: joutio-app
+                port:
+                  number: 80
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: joutio-app-identity-actuator
+  namespace: joutio-prod
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    traefik.ingress.kubernetes.io/router.middlewares: joutio-prod-actuator-deny@kubernetescrd
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - identity.joutio.com
+      secretName: identity-joutio-com-tls
+  rules:
+    - host: identity.joutio.com
+      http:
+        paths:
+          - path: /actuator
+            pathType: Prefix
+            backend:
+              service:
+                name: joutio-app
+                port:
+                  number: 80

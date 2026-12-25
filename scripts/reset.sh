@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 #
-# Reset « base saine » de la prod Joutio : purge Postgres + Kafka (volumes neufs),
-# reconstruit l'infra vierge (une base par service + Kafka vide) puis resynchronise les applications
+# Reset « base saine » de la prod Joutio : purge Postgres (volume neuf),
+# reconstruit l'infra vierge (base `joutio_app` vide) puis resynchronise les applications
 # (Flyway + seeders idempotents).
 #
 # EFFACE TOUTES LES DONNÉES (comptes, parties, follows, classements, activité,
-# sujets/questions). Les sessions OIDC et les tokens Axon vivent en base -> reconnexion.
+# sujets/questions). Les sessions OIDC vivent en base -> reconnexion. Les sauvegardes (MinIO) sont gardées.
 #
 # Prérequis : kubectl (kubeconfig pointant le cluster) — AUCUNE dépendance à la CLI argocd.
 # Les synchronisations ArgoCD sont déclenchées via `spec.operation` (patch kubectl).
@@ -16,7 +16,7 @@
 #   ./scripts/reset.sh --yes --media   # purge en plus le bucket média (MinIO)
 #
 # --media : vide le bucket `joutio-media` (objets + bucket), le recrée (lecture publique,
-# écriture BFF) puis **republie les images du seed** depuis le workspace. À lancer avec le
+# écriture joutio-app) puis **republie les images du seed** depuis le workspace. À lancer avec le
 # lot qui change les visuels du seed.
 #
 set -euo pipefail
@@ -24,26 +24,13 @@ set -euo pipefail
 JOUTIO_NS="${JOUTIO_NS:-joutio-prod}"
 ARGOCD_NS="${ARGOCD_NS:-argocd}"
 
-# app-of-apps + infra + services : on coupe leur auto-sync pendant la purge.
-APPS=(
-  joutio-root joutio-infrastructure
-  joutio-identity joutio-theme joutio-player joutio-progression joutio-game
-  joutio-matchmaking joutio-leaderboard joutio-notification joutio-bff joutio-web
-  joutio-console joutio-web-console
-)
+# app-of-apps + infra + applications : on coupe leur auto-sync pendant la purge.
+APPS=(joutio-root joutio-infrastructure joutio-app joutio-web joutio-web-console)
 
-# Services à resynchroniser après recréation de l'infra (ordre : dépendances d'abord).
-SERVICES=(
-  joutio-identity joutio-theme joutio-player joutio-progression joutio-game
-  joutio-matchmaking joutio-leaderboard joutio-notification joutio-bff joutio-web
-  joutio-console joutio-web-console
-)
+# Applications à resynchroniser après recréation de l'infra.
+SERVICES=(joutio-app joutio-web joutio-web-console)
 
-DBS=(
-  joutio_identity joutio_theme joutio_game joutio_player
-  joutio_progression joutio_matchmaking joutio_leaderboard joutio_notification
-  joutio_bff joutio_console
-)
+DBS=(joutio_app)
 
 ASSUME_YES="false"
 MEDIA="false"
@@ -61,7 +48,7 @@ warn() { printf '\033[1;33m!!  %s\033[0m\n' "$*"; }
 command -v kubectl >/dev/null 2>&1 || { echo "kubectl introuvable" >&2; exit 1; }
 
 if [[ "${ASSUME_YES}" != "true" ]]; then
-  warn "Ce script EFFACE Postgres + Kafka de ${JOUTIO_NS} (toutes les données)."
+  warn "Ce script EFFACE Postgres de ${JOUTIO_NS} (toutes les données)."
   if [[ "${MEDIA}" == "true" ]]; then
     warn "Option --media : EFFACE aussi tous les objets média (MinIO) puis republie le seed."
   fi
@@ -101,7 +88,7 @@ MEDIA_BUCKET="${MEDIA_BUCKET:-joutio-media}"
 purge_media() {
   # Réutilise le client MinIO du hook `minio-init` (image déjà tirée, secrets scellés du
   # cluster) : supprime le bucket puis rejoue l'init idempotent (bucket + lecture publique +
-  # utilisateur d'écriture du BFF).
+  # utilisateur d'écriture de joutio-app).
   kubectl -n "${JOUTIO_NS}" delete job media-purge --ignore-not-found >/dev/null
   kubectl -n "${JOUTIO_NS}" apply -f - >/dev/null <<EOF
 apiVersion: batch/v1
@@ -190,24 +177,23 @@ done
 
 log "2/8 Arrêt des services applicatifs"
 kubectl -n "${JOUTIO_NS}" scale deploy --all --replicas=0
-kubectl -n "${JOUTIO_NS}" scale statefulset postgres kafka --replicas=0
+kubectl -n "${JOUTIO_NS}" scale statefulset postgres --replicas=0
 
-log "3/8 Suppression des StatefulSets + PVC (Postgres, Kafka)"
-kubectl -n "${JOUTIO_NS}" delete statefulset postgres kafka --ignore-not-found
-kubectl -n "${JOUTIO_NS}" delete pvc postgres-data-postgres-0 kafka-data-kafka-0 --ignore-not-found
+log "3/8 Suppression des StatefulSet + PVC (Postgres)"
+kubectl -n "${JOUTIO_NS}" delete statefulset postgres --ignore-not-found
+kubectl -n "${JOUTIO_NS}" delete pvc postgres-data-postgres-0 --ignore-not-found
 kubectl -n "${JOUTIO_NS}" delete pvc -l app=postgres --ignore-not-found
-kubectl -n "${JOUTIO_NS}" delete pvc -l app=kafka --ignore-not-found
 
 if [[ "${MEDIA}" == "true" ]]; then
-  log "3bis/8 Purge du bucket média (MinIO) + recréation (lecture publique, écriture BFF)"
+  log "3bis/8 Purge du bucket média (MinIO) + recréation (lecture publique, écriture joutio-app)"
   purge_media || true
 fi
 
-log "4/8 Recréation de l'infra (Postgres vierge + une base par service, Kafka vide)"
+log "4/8 Recréation de l'infra (Postgres vierge, base joutio_app)"
 argocd_sync joutio-infrastructure
 wait_synced joutio-infrastructure 300 || true
 
-log "5/8 Attente de Postgres + Kafka"
+log "5/8 Attente de Postgres"
 kubectl -n "${JOUTIO_NS}" rollout status statefulset/postgres --timeout=300s
 kubectl -n "${JOUTIO_NS}" exec statefulset/postgres -- pg_isready -U joutio
 for db in "${DBS[@]}"; do
@@ -220,7 +206,6 @@ for db in "${DBS[@]}"; do
   done
   echo "  - base prête : ${db}"
 done
-kubectl -n "${JOUTIO_NS}" rollout status statefulset/kafka --timeout=300s
 
 log "6/8 Reconstruction des services (Flyway + seeders)"
 for app in "${SERVICES[@]}"; do
@@ -254,14 +239,9 @@ echo "  # bases disponibles :"
 kubectl -n "${JOUTIO_NS}" exec statefulset/postgres -- psql -U joutio -lqt \
   | cut -d'|' -f1 | sed 's/ //g' | grep joutio_ || true
 echo
-echo "  # compte système (identity) :"
+echo "  # sujets de départ :"
 kubectl -n "${JOUTIO_NS}" exec statefulset/postgres -- \
-  psql -U joutio -d joutio_identity -tAc "SELECT email FROM user_entry;" || true
-echo
-echo "  # sujets publiés (theme) :"
-kubectl -n "${JOUTIO_NS}" exec statefulset/postgres -- \
-  psql -U joutio -d joutio_theme -tAc \
-  "SELECT count(*) FROM topic WHERE status='PUBLISHED';" || true
+  psql -U joutio -d joutio_app -tAc "SELECT status, count(*) FROM topic GROUP BY status;" || true
 
 log "Terminé : infra vierge + données reseedées."
 

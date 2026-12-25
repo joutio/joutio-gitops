@@ -49,26 +49,6 @@ append_sealed_generic() {
   echo "sealed: ${out} (${name})"
 }
 
-# Secret client OAuth2 `server-client` (client_credentials) partagé par les services.
-server_client_secret() {
-  printf -- "--from-literal=SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_SERVER_CLIENT_CLIENT_SECRET=%s" \
-    "${IDENTITY_SERVER_CLIENT_SECRET:?IDENTITY_SERVER_CLIENT_SECRET manquant}"
-}
-
-seal_service() {
-  local svc="$1"
-  local upper
-  upper="$(echo "${svc}" | tr '[:lower:]-' '[:upper:]_')"
-  local var_db_pass="${upper}_DB_PASSWORD"
-  # Un seul utilisateur Postgres `joutio` : tous les secrets DB doivent porter le MÊME
-  # mot de passe que POSTGRES_PASSWORD (surchargeables via <SVC>_DB_PASSWORD si besoin).
-  local db_pass="${!var_db_pass:-${INFRA_POSTGRES_PASSWORD:-}}"
-
-  seal_generic joutio-prod "joutio-${svc}-secret" "apps/${svc}/sealed-secret.yml" \
-    --from-literal=JOUTIO_DB_PASSWORD="${db_pass:?INFRA_POSTGRES_PASSWORD (ou ${var_db_pass}) manquant}" \
-    "$(server_client_secret)"
-}
-
 # Secret racine MinIO (StatefulSet + hook d'init `minio-init`).
 seal_minio() {
   seal_generic joutio-prod joutio-minio-secret apps/minio/sealed-secret.yml \
@@ -76,22 +56,19 @@ seal_minio() {
     --from-literal=MINIO_ROOT_PASSWORD="${MINIO_ROOT_PASSWORD:?MINIO_ROOT_PASSWORD manquant}"
 }
 
-# Utilisateur applicatif MinIO du BFF (créé par le hook d'init, injecté dans le Deployment BFF).
+# Utilisateur applicatif MinIO (créé par le hook d'init, injecté dans joutio-app).
 seal_bff_media() {
   seal_generic joutio-prod joutio-bff-media apps/minio/media-sealed-secret.yml \
     --from-literal=JOUTIO_MEDIA_ACCESS_KEY="${JOUTIO_MEDIA_ACCESS_KEY:?JOUTIO_MEDIA_ACCESS_KEY manquant}" \
     --from-literal=JOUTIO_MEDIA_SECRET_KEY="${JOUTIO_MEDIA_SECRET_KEY:?JOUTIO_MEDIA_SECRET_KEY manquant}"
 }
 
-# Secret principal d'identity. Le client OAuth2 Google (login social) est REQUIS :
-# sans `JOUTIO_OAUTH2_GOOGLE_SECRET`, le client-secret reste le placeholder littéral
-# `${JOUTIO_OAUTH2_GOOGLE_SECRET}` et Google refuse l'échange de token.
+# Les secrets `joutio-identity*` et `joutio-bff-media` sont lus par joutio-app. Ils gardent leur nom : un SealedSecret
+# est lié à son nom, les renommer obligerait à tout resceller.
+# Principal : clés de signature des jetons et client OAuth2 Google (login social).
 seal_identity() {
-  seal_generic joutio-prod joutio-identity-secret apps/identity/sealed-secret.yml \
-    --from-literal=JOUTIO_DB_PASSWORD="${IDENTITY_DB_PASSWORD:-${INFRA_POSTGRES_PASSWORD:?INFRA_POSTGRES_PASSWORD manquant}}" \
-    --from-literal=JOUTIO_IDENTITY_SERVER_CLIENT_SECRET="${IDENTITY_SERVER_CLIENT_SECRET:?IDENTITY_SERVER_CLIENT_SECRET manquant}" \
-    --from-literal=JOUTIO_IDENTITY_ADMIN_CLIENT_SECRET="${IDENTITY_ADMIN_CLIENT_SECRET:?IDENTITY_ADMIN_CLIENT_SECRET manquant}" \
-    --from-literal=JOUTIO_IDENTITY_JWK="${IDENTITY_JWK:-}" \
+  seal_generic joutio-prod joutio-identity-secret apps/app/sealed-secret.yml \
+    --from-literal=JOUTIO_IDENTITY_JWK="${IDENTITY_JWK:?IDENTITY_JWK manquant}" \
     --from-literal=JOUTIO_OAUTH2_GOOGLE_CLIENT_ID="${JOUTIO_OAUTH2_GOOGLE_CLIENT_ID:?JOUTIO_OAUTH2_GOOGLE_CLIENT_ID manquant}" \
     --from-literal=JOUTIO_OAUTH2_GOOGLE_SECRET="${JOUTIO_OAUTH2_GOOGLE_SECRET:?JOUTIO_OAUTH2_GOOGLE_SECRET manquant}"
 }
@@ -99,28 +76,28 @@ seal_identity() {
 # Secret additionnel d'identity : App Secret Facebook (login social web/mobile).
 # Séparé du secret principal pour ne pas avoir à le resceller en entier.
 seal_identity_facebook() {
-  seal_generic joutio-prod joutio-identity-facebook apps/identity/facebook-sealed-secret.yml \
+  seal_generic joutio-prod joutio-identity-facebook apps/app/facebook-sealed-secret.yml \
     --from-literal=JOUTIO_OAUTH2_FACEBOOK_SECRET="${JOUTIO_OAUTH2_FACEBOOK_SECRET:?JOUTIO_OAUTH2_FACEBOOK_SECRET manquant}"
 }
 
 # Secret additionnel d'identity : clé API Resend pour les codes de connexion OTP email.
 # Séparé du secret principal pour ne pas avoir à le resceller en entier.
 seal_identity_mail() {
-  seal_generic joutio-prod joutio-identity-mail apps/identity/mail-sealed-secret.yml \
+  seal_generic joutio-prod joutio-identity-mail apps/app/mail-sealed-secret.yml \
     --from-literal=JOUTIO_MAIL_API_KEY="${JOUTIO_MAIL_API_KEY:?JOUTIO_MAIL_API_KEY manquant}"
 }
 
 # Secret additionnel d'identity : client OIDC `grafana` (confidentiel).
 # Séparé du secret principal pour ne pas avoir à le resceller en entier.
 seal_identity_grafana() {
-  seal_generic joutio-prod joutio-identity-grafana apps/identity/grafana-sealed-secret.yml \
+  seal_generic joutio-prod joutio-identity-grafana apps/app/grafana-sealed-secret.yml \
     --from-literal=JOUTIO_GRAFANA_CLIENT_SECRET="${GRAFANA_OIDC_CLIENT_SECRET:?GRAFANA_OIDC_CLIENT_SECRET manquant}"
 }
 
 # Secret additionnel d'identity : client OIDC `argocd` (confidentiel).
 # Séparé du secret principal pour ne pas avoir à le resceller en entier.
 seal_identity_argocd() {
-  seal_generic joutio-prod joutio-identity-argocd apps/identity/argocd-sealed-secret.yml \
+  seal_generic joutio-prod joutio-identity-argocd apps/app/argocd-sealed-secret.yml \
     --from-literal=JOUTIO_ARGOCD_CLIENT_SECRET="${ARGOCD_OIDC_CLIENT_SECRET:?ARGOCD_OIDC_CLIENT_SECRET manquant}"
 }
 
@@ -194,9 +171,6 @@ seal_all() {
   else
     echo "skip: identity-facebook (JOUTIO_OAUTH2_FACEBOOK_SECRET absent)"
   fi
-  for svc in theme game matchmaking player progression leaderboard notification console bff; do
-    seal_service "${svc}"
-  done
   seal_minio
   seal_bff_media
 }
@@ -214,11 +188,10 @@ case "${1:-all}" in
   argocd-repo-creds) seal_argocd_repo_creds ;;
   argocd-registry) seal_argocd_registry ;;
   monitoring) seal_monitoring ;;
-  theme|game|matchmaking|player|progression|leaderboard|notification|console|bff) seal_service "$1" ;;
   minio) seal_minio ;;
   bff-media) seal_bff_media ;;
   *)
-    echo "usage: $0 [all|infra|ghcr-pull|argocd-repo-creds|argocd-registry|monitoring|identity|identity-facebook|identity-mail|identity-grafana|identity-argocd|argocd-oidc|theme|game|matchmaking|player|progression|leaderboard|notification|console|bff|minio|bff-media]" >&2
+    echo "usage: $0 [all|infra|ghcr-pull|argocd-repo-creds|argocd-registry|monitoring|identity|identity-facebook|identity-mail|identity-grafana|identity-argocd|argocd-oidc|minio|bff-media]" >&2
     exit 1
     ;;
 esac

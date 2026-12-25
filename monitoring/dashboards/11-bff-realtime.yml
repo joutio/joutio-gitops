@@ -53,7 +53,7 @@ data:
             },
             "enable": true,
             "iconColor": "blue",
-            "expr": "count by (application, version) (process_start_time_seconds{namespace=\"joutio-prod\", application=\"joutio-bff\"}) unless count by (application, version) (process_start_time_seconds{namespace=\"joutio-prod\", application=\"joutio-bff\"} offset 5m)",
+            "expr": "count by (application, version) (process_start_time_seconds{namespace=\"joutio-prod\", application=\"joutio-app\"}) unless count by (application, version) (process_start_time_seconds{namespace=\"joutio-prod\", application=\"joutio-app\"} offset 5m)",
             "step": "5m",
             "titleFormat": "Déploiement {{application}}",
             "textFormat": "version {{version}}",
@@ -84,10 +84,10 @@ data:
               "uid": "${datasource}"
             },
             "query": {
-              "query": "label_values(process_start_time_seconds{application=\"joutio-bff\"}, pod)",
+              "query": "label_values(process_start_time_seconds{application=\"joutio-app\"}, pod)",
               "refId": "pod"
             },
-            "definition": "label_values(process_start_time_seconds{application=\"joutio-bff\"}, pod)",
+            "definition": "label_values(process_start_time_seconds{application=\"joutio-app\"}, pod)",
             "refresh": 2,
             "sort": 1,
             "multi": true,
@@ -144,7 +144,7 @@ data:
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "sum by (status) (rate(http_server_requests_seconds_count{application=\"joutio-bff\", pod=~\"$pod\", uri=~\"/ws.*\"}[5m]))",
+              "expr": "sum by (status) (rate(http_server_requests_seconds_count{application=\"joutio-app\", pod=~\"$pod\", uri=~\"/ws.*\"}[5m]))",
               "legendFormat": "{{status}}"
             }
           ],
@@ -215,7 +215,7 @@ data:
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "sum by (pod) (increase(joutio_axon_commands_total{application=\"joutio-game\", name=\"AnswerQuestionCommand\", result=\"failure\"}[5m]))",
+              "expr": "sum by (pod) (increase(joutio_axon_commands_total{application=\"joutio-app\", name=\"AnswerQuestionCommand\", result=\"failure\"}[5m]))",
               "legendFormat": "{{pod}}"
             }
           ],
@@ -300,7 +300,7 @@ data:
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "sum by (name) (executor_active_threads{application=\"joutio-bff\", pod=~\"$pod\", name=~\"clientInbound.*|clientOutbound.*|broker.*|messageBroker.*\"})",
+              "expr": "sum by (name) (executor_active_threads{application=\"joutio-app\", pod=~\"$pod\", name=~\"clientInbound.*|clientOutbound.*|broker.*|messageBroker.*\"})",
               "legendFormat": "{{name}}"
             }
           ],
@@ -372,7 +372,7 @@ data:
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "sum by (name) (executor_queued_tasks{application=\"joutio-bff\", pod=~\"$pod\", name=~\"clientInbound.*|clientOutbound.*|broker.*|messageBroker.*\"})",
+              "expr": "sum by (name) (executor_queued_tasks{application=\"joutio-app\", pod=~\"$pod\", name=~\"clientInbound.*|clientOutbound.*|broker.*|messageBroker.*\"})",
               "legendFormat": "{{name}}"
             }
           ],
@@ -444,7 +444,7 @@ data:
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "sum by (name) (rate(executor_completed_tasks_total{application=\"joutio-bff\", pod=~\"$pod\", name=~\"clientInbound.*|clientOutbound.*|broker.*|messageBroker.*\"}[5m]))",
+              "expr": "sum by (name) (rate(executor_completed_tasks_total{application=\"joutio-app\", pod=~\"$pod\", name=~\"clientInbound.*|clientOutbound.*|broker.*|messageBroker.*\"}[5m]))",
               "legendFormat": "{{name}}"
             }
           ],
@@ -627,7 +627,7 @@ data:
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "sum by (pod) (jvm_threads_live_threads{application=\"joutio-bff\", pod=~\"$pod\"})",
+              "expr": "sum by (pod) (jvm_threads_live_threads{application=\"joutio-app\", pod=~\"$pod\"})",
               "legendFormat": "{{pod}}"
             }
           ],

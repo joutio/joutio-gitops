@@ -3,13 +3,14 @@ kind: Kustomization
 namespace: joutio-prod
 resources:
   - manifests.yml
-  - autoscaling.yml
   - ingress.yml
+  - ingress-go.yml
+  - ingress-identity.yml
   - sealed-secret.yml
   - grafana-sealed-secret.yml
   - argocd-sealed-secret.yml
   - mail-sealed-secret.yml
   - facebook-sealed-secret.yml
 images:
-  - name: ghcr.io/joutio/identity
-    newTag: "0.0.1"
+  - name: ghcr.io/joutio/app
+    newTag: "1.1.0"

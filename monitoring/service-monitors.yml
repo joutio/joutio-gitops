@@ -1,6 +1,6 @@
-# Scrape /actuator/prometheus des microservices Joutio.
+# Scrape /actuator/prometheus de joutio-app.
 # Tous exposent le port de Service nommé `http` (80 -> 8080), endpoint permitAll côté sécurité.
-# Le job label vaut le label `app` du Service (`joutio-game`, `joutio-gateway`, ...).
+# Le job label vaut le label `app` du Service (`joutio-app`).
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
@@ -47,26 +47,6 @@ spec:
   namespaceSelector:
     matchNames:
       - joutio-prod
-  endpoints:
-    - port: metrics
-      interval: 30s
----
-# Exporter Kafka (déployé dans monitoring).
-apiVersion: monitoring.coreos.com/v1
-kind: ServiceMonitor
-metadata:
-  name: kafka-exporter
-  namespace: monitoring
-  labels:
-    app.kubernetes.io/part-of: joutio
-spec:
-  jobLabel: app
-  selector:
-    matchLabels:
-      app: kafka-exporter
-  namespaceSelector:
-    matchNames:
-      - monitoring
   endpoints:
     - port: metrics
       interval: 30s

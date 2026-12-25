@@ -1,0 +1,62 @@
+# /actuator ne sort pas du cluster : aucune source n'est autorisée, Traefik répond 403.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: actuator-deny
+  namespace: joutio-prod
+spec:
+  ipAllowList:
+    sourceRange:
+      - 127.0.0.1/32
+---
+# REST et WebSocket.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: joutio-app
+  namespace: joutio-prod
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - api.joutio.com
+      secretName: api-joutio-com-tls
+  rules:
+    - host: api.joutio.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: joutio-app
+                port:
+                  number: 80
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: joutio-app-actuator
+  namespace: joutio-prod
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    traefik.ingress.kubernetes.io/router.middlewares: joutio-prod-actuator-deny@kubernetescrd
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - api.joutio.com
+      secretName: api-joutio-com-tls
+  rules:
+    - host: api.joutio.com
+      http:
+        paths:
+          - path: /actuator
+            pathType: Prefix
+            backend:
+              service:
+                name: joutio-app
+                port:
+                  number: 80

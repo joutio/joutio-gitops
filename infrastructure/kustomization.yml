@@ -3,11 +3,8 @@ kind: Kustomization
 namespace: joutio-prod
 resources:
   - configmap.yml
-  - common-config.yml
-  - oauth-client-config.yml
   - postgres-init.yml
   - postgres.yml
-  - kafka.yml
-  - rbac.yml
+  - postgres-backup.yml
   - sealed-secret.yml
   - registry-secret.yml

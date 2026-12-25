@@ -1,5 +1,4 @@
-# Liens universels go.joutio.com (design/specs/screens/partage.md) : pages publiques du BFF.
-# `/.well-known/*` (AASA, assetlinks.json) est servi tel quel ; le reste est préfixé par `/go` côté BFF.
+# Liens universels go.joutio.com : `/.well-known/*` est servi tel quel, le reste est préfixé par `/go`.
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:
@@ -12,7 +11,7 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: joutio-bff-go
+  name: joutio-app-go
   namespace: joutio-prod
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt-prod
@@ -31,15 +30,17 @@ spec:
             pathType: Prefix
             backend:
               service:
-                name: joutio-bff
+                name: joutio-app
                 port:
                   number: 80
 ---
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: joutio-bff-go-well-known
+  name: joutio-app-go-well-known
   namespace: joutio-prod
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
 spec:
   ingressClassName: traefik
   tls:
@@ -54,6 +55,6 @@ spec:
             pathType: Prefix
             backend:
               service:
-                name: joutio-bff
+                name: joutio-app
                 port:
                   number: 80

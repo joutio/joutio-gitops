@@ -20,18 +20,12 @@ Grafana admin, Google, Resend, GHCR).
 
 ## Facebook
 
-Le fichier `apps/identity/facebook-sealed-secret.yml` a été **retiré** du dépôt tant que
-l'application Meta n'est pas créée. Le `secretRef` correspondant dans
-`apps/identity/manifests.yml` est déjà `optional: true` : identity démarre sans Facebook.
-
-Quand Meta sera configuré :
+`joutio-app` lit `joutio-identity-facebook` (référence optionnelle). Pour le resceller :
 
 ```bash
 export JOUTIO_OAUTH2_FACEBOOK_SECRET=...
 ./scripts/seal-secrets.sh identity-facebook
 ```
-
-puis rajouter `facebook-sealed-secret.yml` dans `apps/identity/kustomization.yml`.
 
 ## Procédure de re-scellement
 
@@ -68,7 +62,7 @@ source /Users/nadjim/Homeware/joutio-secrets/prod-secrets.env
 set +a
 export SEALED_SECRETS_CERT=/tmp/joutio-sealed-secrets.pem
 
-# Apps + infrastructure
+# Application + infrastructure
 ./scripts/seal-secrets.sh all
 
 # Secrets hors `all`
@@ -81,8 +75,7 @@ export SEALED_SECRETS_CERT=/tmp/joutio-sealed-secrets.pem
 ./scripts/seal-secrets.sh monitoring
 ```
 
-`all` scelle `infra`, `ghcr-pull`, `identity`, les 9 services, `minio` et
-`bff-media`. Il saute `identity-facebook` si `JOUTIO_OAUTH2_FACEBOOK_SECRET` est absent.
+`all` scelle `infra`, `ghcr-pull`, `identity`, `minio` et `bff-media`. Il saute `identity-facebook` si `JOUTIO_OAUTH2_FACEBOOK_SECRET` est absent.
 
 ### 3. Vérifier
 
@@ -98,7 +91,7 @@ grep -R -A2 '^metadata:' apps/*/*sealed-secret.yml \
   monitoring/secrets/sealed-secret.yml infrastructure/*.yml | grep -E 'name:|namespace:'
 
 # Build kustomize
-for d in apps/*/ argocd/config argocd/repo-creds monitoring infrastructure; do
+for d in apps/*/ argocd/config argocd/repo-creds monitoring monitoring/secrets infrastructure; do
   kubectl kustomize "$d" >/dev/null || echo "KO $d"
 done
 ```
@@ -115,24 +108,12 @@ done
 
 ## Fichiers concernés
 
-- `infrastructure/sealed-secret.yml`
-- `infrastructure/registry-secret.yml`
-- `apps/bff/sealed-secret.yml`
-- `apps/console/sealed-secret.yml`
-- `apps/game/sealed-secret.yml`
-- `apps/identity/sealed-secret.yml`
-- `apps/identity/argocd-sealed-secret.yml`
-- `apps/identity/grafana-sealed-secret.yml`
-- `apps/identity/mail-sealed-secret.yml`
-- `apps/leaderboard/sealed-secret.yml`
-- `apps/matchmaking/sealed-secret.yml`
-- `apps/minio/media-sealed-secret.yml`
-- `apps/minio/sealed-secret.yml`
-- `apps/notification/sealed-secret.yml`
-- `apps/profile/sealed-secret.yml`
-- `apps/social/sealed-secret.yml`
-- `apps/theme/sealed-secret.yml`
-- `argocd/config/sealed-secret.yml`
-- `argocd/repo-creds/sealed-secret.yml`
-- `argocd/repo-creds/registry-secret.yml`
+Un SealedSecret est lié à son nom et à son namespace : les secrets lus par `joutio-app` gardent les noms
+`joutio-identity*` et `joutio-bff-media`.
+
+- `infrastructure/sealed-secret.yml`, `infrastructure/registry-secret.yml`
+- `apps/app/sealed-secret.yml` (`joutio-identity-secret`)
+- `apps/app/{grafana,argocd,mail,facebook}-sealed-secret.yml`
+- `apps/minio/sealed-secret.yml`, `apps/minio/media-sealed-secret.yml`
+- `argocd/config/sealed-secret.yml`, `argocd/repo-creds/{sealed-secret,registry-secret}.yml`
 - `monitoring/secrets/sealed-secret.yml`

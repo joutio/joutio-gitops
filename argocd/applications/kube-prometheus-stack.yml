@@ -161,8 +161,8 @@ spec:
               scopes: openid profile email
               # auth_url = URL publique (navigateur) ; token/api in-cluster (évite le hairpin NAT).
               auth_url: https://identity.joutio.com/oauth2/authorize
-              token_url: http://joutio-identity.joutio-prod.svc.cluster.local/oauth2/token
-              api_url: http://joutio-identity.joutio-prod.svc.cluster.local/userinfo
+              token_url: http://joutio-app.joutio-prod.svc.cluster.local/oauth2/token
+              api_url: http://joutio-app.joutio-prod.svc.cluster.local/userinfo
               use_pkce: true
               # Un reset complet de l'IdP régénère les `sub` (userId) pour un même email :
               # on autorise Grafana à rattacher le compte par email plutôt que de tenter

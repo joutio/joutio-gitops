@@ -519,7 +519,7 @@ data:
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "sum by (outcome) (http:requests:rate5m{application=\"joutio-bff\"})",
+              "expr": "sum by (outcome) (http:requests:rate5m{application=\"joutio-app\"})",
               "legendFormat": "{{outcome}}"
             }
           ],
@@ -590,7 +590,7 @@ data:
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "sum(http:requests:rate5m{application=\"joutio-bff\", outcome=\"SERVER_ERROR\"}) / clamp_min(sum(http:requests:rate5m{application=\"joutio-bff\"}), 1e-9)",
+              "expr": "sum(http:requests:rate5m{application=\"joutio-app\", outcome=\"SERVER_ERROR\"}) / clamp_min(sum(http:requests:rate5m{application=\"joutio-app\"}), 1e-9)",
               "legendFormat": "5xx"
             }
           ],
@@ -673,7 +673,7 @@ data:
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "histogram_quantile(0.95, sum by (le) (http:requests_seconds_bucket:rate5m{application=\"joutio-bff\"}))",
+              "expr": "histogram_quantile(0.95, sum by (le) (http:requests_seconds_bucket:rate5m{application=\"joutio-app\"}))",
               "legendFormat": "p95"
             }
           ],
@@ -756,7 +756,7 @@ data:
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "60 * sum(rate(joutio_axon_events_published_total{application=\"joutio-game\", name=\"GameCreatedEvent\"}[5m]))",
+              "expr": "60 * sum(rate(joutio_axon_events_published_total{application=\"joutio-app\", name=\"GameCreatedEvent\"}[5m]))",
               "legendFormat": "créés"
             },
             {
@@ -765,7 +765,7 @@ data:
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "60 * sum(rate(joutio_axon_events_published_total{application=\"joutio-game\", name=\"GameEndedEvent\"}[5m]))",
+              "expr": "60 * sum(rate(joutio_axon_events_published_total{application=\"joutio-app\", name=\"GameEndedEvent\"}[5m]))",
               "legendFormat": "terminés"
             }
           ],

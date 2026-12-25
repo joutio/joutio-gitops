@@ -1,3 +1,0 @@
-kustomize:
-  images:
-  - ghcr.io/joutio/matchmaking:0.5.1

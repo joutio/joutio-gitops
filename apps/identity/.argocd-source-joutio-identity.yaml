@@ -1,3 +1,0 @@
-kustomize:
-  images:
-  - ghcr.io/joutio/identity:0.5.0

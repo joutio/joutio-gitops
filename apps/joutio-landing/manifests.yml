@@ -19,7 +19,7 @@ spec:
     spec:
       imagePullSecrets:
         - name: ghcr-pull
-      # Services hors du nœud des données (Postgres, Kafka) : il sature le premier sous charge
+      # Services hors du nœud des données (Postgres) : il sature le premier sous charge
       # (campagne #9). Préférence seulement : si l'autre nœud n'a plus de place, on y retourne.
       affinity:
         podAntiAffinity:
@@ -31,7 +31,7 @@ spec:
                   matchExpressions:
                     - key: app
                       operator: In
-                      values: [postgres, kafka]
+                      values: [postgres]
       containers:
         - name: joutio-landing
           image: ghcr.io/joutio/joutio-landing:0.0.1

@@ -1,3 +1,0 @@
-kustomize:
-  images:
-  - ghcr.io/joutio/console:0.0.7

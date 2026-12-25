@@ -15,15 +15,6 @@ spec:
     - host: console.joutio.com
       http:
         paths:
-          # API admin de la console (même origine que la SPA : pas de CORS, un seul certificat).
-          # Seul `/api/console` est exposé : `/internal/**` et `/actuator/**` restent in-cluster.
-          - path: /api/console
-            pathType: Prefix
-            backend:
-              service:
-                name: joutio-console
-                port:
-                  number: 80
           - path: /
             pathType: Prefix
             backend:

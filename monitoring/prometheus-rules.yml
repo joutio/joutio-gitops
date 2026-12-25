@@ -141,7 +141,7 @@ spec:
           annotations:
             summary: "Service Joutio injoignable : {{ $labels.job }}"
             description: "Prometheus ne scrape plus {{ $labels.job }} depuis 2 min."
-        # Trafic joueur sans `/actuator` (recording rules `joutio.recording`), BFF en tête : seule surface joueur.
+        # Trafic joueur sans `/actuator` (recording rules `joutio.recording`), joutio-app est la seule surface joueur.
         # SLO 99,5 % (dashboard `01 · SLO`) : burn rate rapide 14,4 (1h et 5m), lent 6 (6h et 30m).
         - alert: JoutioSloFastBurn
           expr: |
@@ -202,7 +202,7 @@ spec:
             severity: warning
           annotations:
             summary: "Échecs de préparation de salle : {{ $labels.reason }}"
-            description: "{{ $value | printf \"%.0f\" }} salles en échec en 15 min (matchmaking)."
+            description: "{{ $value | printf \"%.0f\" }} salles en échec en 15 min ."
         - alert: JoutioJvmHeapHigh
           expr: |
             (
@@ -216,106 +216,40 @@ spec:
           annotations:
             summary: "Heap JVM saturé : {{ $labels.application }}"
             description: "Le tas utilisé dépasse 90% du max alloué depuis 10 min."
-        - alert: JoutioThemeSeedFailures
-          expr: joutio_theme_seed_topics_total{application="joutio-theme", outcome="failed"} > 0
-          for: 5m
+        - alert: JoutioReactionAbandoned
+          expr: joutio_reactions_abandoned{application="joutio-app"} > 0
+          for: 1m
           labels:
-            severity: warning
+            severity: critical
           annotations:
-            summary: "Seed de thèmes en échec : {{ $labels.application }}"
-            description: "Au moins un thème a échoué au seeding (reste DRAFT/incomplet, invisible au catalogue). Vérifier les logs DataSeeder puis recréer le pod joutio-theme pour relancer la réparation."
-
-    - name: joutio.axon
-      rules:
-        - alert: JoutioAxonEventProcessorErrors
-          expr: max by (application, processor) (joutio_axon_event_processor_error{application=~"joutio-.*"}) > 0
-          for: 5m
-          labels:
-            severity: warning
-          annotations:
-            summary: "Processeur Axon en erreur : {{ $labels.application }}"
-            description: "Un processeur d'événements reste en erreur depuis 5 min (risque de poison pill / token bloqué) : {{ $labels.processor }}."
-        - alert: JoutioAxonEventProcessingFailures
+            summary: "Réaction abandonnée"
+            description: "{{ $value }} réaction(s) mise(s) de côté après 20 essais : défaut à corriger, puis relance à la main (docs/ops/exploitation.md)."
+        - alert: JoutioBackupMissing
           expr: |
-            sum by (application, processor) (
-              rate(joutio_axon_events_processed_total{application=~"joutio-.*", result="failure"}[10m])
-            ) > 0
+            time() - (
+              kube_cronjob_status_last_successful_time{namespace="joutio-prod", cronjob="postgres-backup"}
+              or kube_cronjob_created{namespace="joutio-prod", cronjob="postgres-backup"}
+            ) > 13 * 3600
           for: 5m
           labels:
-            severity: warning
+            severity: critical
           annotations:
-            summary: "Échecs répétés d'événements Axon : {{ $labels.application }}"
-            description: "Des événements échouent en boucle sur {{ $labels.processor }} (vérifier logs + token)."
-        - alert: JoutioAxonConsoleDlqNotEmpty
-          expr: max by (application, processor) (joutio_axon_console_dlq_size{application=~"joutio-.*"}) > 0
-          for: 5m
-          labels:
-            severity: warning
-          annotations:
-            summary: "Dead-letter queue non vide : {{ $labels.application }}"
-            description: "Des événements en échec attendent dans la DLQ de {{ $labels.processor }} (inspection/rejeu via joutio-console)."
-        - alert: JoutioAxonProcessorLagging
-          expr: max by (application, processor) (joutio_axon_console_processor_lag{application=~"joutio-.*"}) > 500
-          for: 10m
-          labels:
-            severity: warning
-          annotations:
-            summary: "Processor Axon en retard : {{ $labels.application }}"
-            description: "Un segment de {{ $labels.processor }} a plus de 500 messages non lus depuis 10 min ({{ $value }}) : vérifier la charge, les erreurs et la vue cluster de joutio-console."
-        - alert: JoutioAxonEventAgeHigh
-          expr: |
-            histogram_quantile(0.95, sum by (application, processor, le) (
-              rate(joutio_axon_event_age_seconds_bucket{application=~"joutio-.*"}[5m])
-            )) > 2
-          for: 10m
-          labels:
-            severity: warning
-          annotations:
-            summary: "Événements traités en retard : {{ $labels.application }}"
-            description: "Le p95 de l'âge des événements de {{ $labels.processor }} dépasse 2 s depuis 10 min ({{ $value }} s) : processor saturé (CPU, pool Hikari, GC). Voir le dashboard 90 · Test de charge."
-        - alert: JoutioAxonDeadlineDelayHigh
-          expr: |
-            histogram_quantile(0.95, sum by (application, deadline, le) (
-              rate(joutio_axon_deadline_delay_seconds_bucket{application=~"joutio-.*"}[5m])
-            )) > 1
-          for: 10m
-          labels:
-            severity: warning
-          annotations:
-            summary: "Deadlines en retard : {{ $labels.application }}"
-            description: "Le p95 du retard de la deadline {{ $labels.deadline }} dépasse 1 s depuis 10 min ({{ $value }} s) : les manches des duels dérivent."
-        - alert: JoutioAxonSegmentClaimStale
-          expr: max by (target_application, processor) (joutio_console_segment_claims_stale) > 0
-          for: 5m
-          labels:
-            severity: warning
-          annotations:
-            summary: "Segment Axon bloqué : {{ $labels.target_application }}"
-            description: "Un claim de {{ $labels.processor }} n'est plus renouvelé depuis 5 min (pod figé ou disparu) : libérer le segment depuis la vue cluster de joutio-console."
+            summary: "Sauvegarde Postgres manquante"
+            description: "Aucune sauvegarde réussie depuis 13 h (CronJob postgres-backup)."
 
     - name: joutio.business
       rules:
         - alert: JoutioMatchmakingWaitHigh
           expr: |
             histogram_quantile(0.95, sum by (le) (
-              rate(joutio_matchmaking_wait_seconds_bucket{application="joutio-matchmaking", outcome="MATCHED"}[15m])
+              rate(joutio_matchmaking_wait_seconds_bucket{application="joutio-app", outcome="MATCHED"}[15m])
             )) > 30
           for: 15m
           labels:
             severity: warning
           annotations:
             summary: "Appariements lents"
-            description: "Le p95 de l'attente avant appariement dépasse 30 s depuis 15 min ({{ $value }} s) : projection de matchmaking en retard ou trop peu de joueurs en file."
-        - alert: JoutioNewUserRegistered
-          expr: |
-            increase(joutio_axon_events_published_total{
-              application="joutio-identity", name="UserRegisteredEvent"}[5m]) > 0
-          labels:
-            severity: info
-          annotations:
-            summary: "Nouvel utilisateur inscrit sur Joutio"
-            description: "{{ $value }} inscription(s) détectée(s) sur les 5 dernières minutes."
-
+            description: "Le p95 de l'attente avant appariement dépasse 30 s depuis 15 min ({{ $value }} s) : serveur en retard ou trop peu de joueurs en file."
 
     - name: joutio.platform
       rules:
@@ -328,30 +262,14 @@ spec:
             summary: "Postgres injoignable"
             description: "postgres_exporter ne peut plus joindre la base depuis 2 min."
         - alert: PostgresConnectionsHigh
-          # max_connections=150 (args du StatefulSet) : alerte à 80 % pour anticiper la saturation.
-          expr: sum(pg_stat_activity_count) > 120
+          # max_connections=50 (args du StatefulSet) : alerte à 80 % pour anticiper la saturation.
+          expr: sum(pg_stat_activity_count) > 40
           for: 5m
           labels:
             severity: warning
           annotations:
             summary: "Postgres proche de la saturation de connexions"
-            description: "{{ $value }} connexions actives (> 120/150) depuis 5 min — augmenter max_connections ou réduire les pools Hikari."
-        - alert: KafkaDown
-          expr: up{job="kafka-exporter"} == 0 or kafka_brokers < 1
-          for: 2m
-          labels:
-            severity: critical
-          annotations:
-            summary: "Kafka injoignable"
-            description: "Aucun broker Kafka détecté depuis 2 min."
-        - alert: KafkaConsumerLagHigh
-          expr: sum by (consumergroup) (kafka_consumergroup_lag) > 1000
-          for: 10m
-          labels:
-            severity: warning
-          annotations:
-            summary: "Lag Kafka élevé : {{ $labels.consumergroup }}"
-            description: "Le consumer group {{ $labels.consumergroup }} accuse un lag > 1000 depuis 10 min."
+            description: "{{ $value }} connexions actives (> 40/50) depuis 5 min — augmenter max_connections ou réduire les pools Hikari."
         - alert: JoutioPublicEndpointDown
           expr: probe_success{job="blackbox-joutio"} == 0
           for: 3m

@@ -1,3 +1,0 @@
-kustomize:
-  images:
-  - ghcr.io/joutio/leaderboard:0.2.2

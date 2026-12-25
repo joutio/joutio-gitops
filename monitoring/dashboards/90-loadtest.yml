@@ -866,7 +866,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum by (pod) (joutio_bff_stomp_sessions)",
+              "expr": "sum by (pod) (joutio_stomp_sessions)",
               "legendFormat": "sessions {{pod}}"
             }
           ],

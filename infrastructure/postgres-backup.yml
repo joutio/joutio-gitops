@@ -1,0 +1,51 @@
+# Sauvegarde de la base toutes les 6 h vers le bucket privé `joutio-backups` (MinIO, pi-node2 : un autre disque que la
+# base), 7 jours gardés, soit 28 copies. Aucune copie hors du domicile. Restauration : scripts/restore-postgres.sh.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: postgres-backup
+  namespace: joutio-prod
+spec:
+  schedule: "17 */6 * * *"
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec:
+          restartPolicy: Never
+          volumes:
+            - name: dump
+              emptyDir: {}
+          initContainers:
+            - name: dump
+              image: postgres:16-alpine
+              command: [sh, -ec, 'pg_dump -Fc -h postgres -U "$POSTGRES_USER" -f /dump/joutio.dump joutio_app']
+              envFrom:
+                - configMapRef:
+                    name: joutio-infra-config
+              env:
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: joutio-infra-secret
+                      key: POSTGRES_PASSWORD
+              volumeMounts:
+                - name: dump
+                  mountPath: /dump
+          containers:
+            - name: upload
+              image: docker.io/bitnamilegacy/minio-client
+              command:
+                - bash
+                - -ec
+                - |
+                  mc alias set local http://minio "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD"
+                  mc cp /dump/joutio.dump "local/joutio-backups/$(date +%Y%m%d-%H%M).dump"
+                  mc rm --recursive --force --older-than 7d local/joutio-backups
+              envFrom:
+                - secretRef:
+                    name: joutio-minio-secret
+              volumeMounts:
+                - name: dump
+                  mountPath: /dump

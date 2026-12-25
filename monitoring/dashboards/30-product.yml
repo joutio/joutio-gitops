@@ -116,7 +116,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-identity\", name=\"UserRegisteredEvent\"}[$__range]))",
+              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"UserRegisteredEvent\"}[$__range]))",
               "instant": true
             }
           ]
@@ -162,7 +162,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-identity\", name=\"UserLoggedInEvent\"}[$__range]))",
+              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"UserLoggedInEvent\"}[$__range]))",
               "instant": true
             }
           ]
@@ -220,7 +220,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-game\", name=\"GameCreatedEvent\"}[$__range]))",
+              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"GameCreatedEvent\"}[$__range]))",
               "instant": true
             }
           ]
@@ -266,7 +266,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-game\", name=\"GameEndedEvent\"}[$__range]))",
+              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"GameEndedEvent\"}[$__range]))",
               "instant": true
             }
           ]
@@ -323,7 +323,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "(sum(increase(joutio_axon_events_published_total{application=\"joutio-game\", name=\"GameEndedEvent\"}[$__range])) / clamp_min(sum(increase(joutio_axon_events_published_total{application=\"joutio-game\", name=\"GameCreatedEvent\"}[$__range])), 1)) and (sum(increase(joutio_axon_events_published_total{application=\"joutio-game\", name=\"GameCreatedEvent\"}[$__range])) > 0)",
+              "expr": "(sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"GameEndedEvent\"}[$__range])) / clamp_min(sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"GameCreatedEvent\"}[$__range])), 1)) and (sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"GameCreatedEvent\"}[$__range])) > 0)",
               "instant": true
             }
           ]
@@ -373,7 +373,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-game\", name=\"GameForfeitedEvent\"}[$__range]))",
+              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"GameForfeitedEvent\"}[$__range]))",
               "instant": true
             }
           ]
@@ -423,7 +423,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-game\", name=\"GameCancelledEvent\"}[$__range]))",
+              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"GameCancelledEvent\"}[$__range]))",
               "instant": true
             }
           ]
@@ -481,7 +481,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(increase(joutio_challenges_total{application=\"joutio-matchmaking\", outcome=\"SENT\"}[$__range]))",
+              "expr": "sum(increase(joutio_challenges_total{application=\"joutio-app\", outcome=\"SENT\"}[$__range]))",
               "instant": true
             }
           ]
@@ -527,7 +527,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(increase(joutio_challenges_total{application=\"joutio-matchmaking\", outcome=\"ACCEPTED\"}[$__range]))",
+              "expr": "sum(increase(joutio_challenges_total{application=\"joutio-app\", outcome=\"ACCEPTED\"}[$__range]))",
               "instant": true
             }
           ]
@@ -584,7 +584,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "(sum(increase(joutio_challenges_total{application=\"joutio-matchmaking\", outcome=\"ACCEPTED\"}[$__range])) / clamp_min(sum(increase(joutio_challenges_total{application=\"joutio-matchmaking\", outcome=\"SENT\"}[$__range])), 1)) and (sum(increase(joutio_challenges_total{application=\"joutio-matchmaking\", outcome=\"SENT\"}[$__range])) > 0)",
+              "expr": "(sum(increase(joutio_challenges_total{application=\"joutio-app\", outcome=\"ACCEPTED\"}[$__range])) / clamp_min(sum(increase(joutio_challenges_total{application=\"joutio-app\", outcome=\"SENT\"}[$__range])), 1)) and (sum(increase(joutio_challenges_total{application=\"joutio-app\", outcome=\"SENT\"}[$__range])) > 0)",
               "instant": true
             }
           ]
@@ -634,7 +634,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(increase(joutio_challenges_total{application=\"joutio-matchmaking\", outcome=\"CANCELLED\"}[$__range]))",
+              "expr": "sum(increase(joutio_challenges_total{application=\"joutio-app\", outcome=\"CANCELLED\"}[$__range]))",
               "instant": true
             }
           ]
@@ -680,7 +680,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(increase(joutio_challenges_total{application=\"joutio-matchmaking\", outcome=\"DECLINED\"}[$__range]))",
+              "expr": "sum(increase(joutio_challenges_total{application=\"joutio-app\", outcome=\"DECLINED\"}[$__range]))",
               "instant": true
             }
           ]
@@ -726,7 +726,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(increase(joutio_challenges_total{application=\"joutio-matchmaking\", outcome=\"EXPIRED\"}[$__range]))",
+              "expr": "sum(increase(joutio_challenges_total{application=\"joutio-app\", outcome=\"EXPIRED\"}[$__range]))",
               "instant": true
             }
           ]
@@ -784,7 +784,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-matchmaking\", name=\"MatchmakingStartedEvent\"}[$__range]))",
+              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"MatchmakingStartedEvent\"}[$__range]))",
               "instant": true
             }
           ]
@@ -830,7 +830,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-matchmaking\", name=\"MatchmakingMatchedEvent\"}[$__range]))",
+              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"MatchmakingMatchedEvent\"}[$__range]))",
               "instant": true
             }
           ]
@@ -887,7 +887,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "(sum(increase(joutio_axon_events_published_total{application=\"joutio-matchmaking\", name=\"MatchmakingMatchedEvent\"}[$__range])) / clamp_min(sum(increase(joutio_axon_events_published_total{application=\"joutio-matchmaking\", name=\"MatchmakingStartedEvent\"}[$__range])), 1)) and (sum(increase(joutio_axon_events_published_total{application=\"joutio-matchmaking\", name=\"MatchmakingStartedEvent\"}[$__range])) > 0)",
+              "expr": "(sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"MatchmakingMatchedEvent\"}[$__range])) / clamp_min(sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"MatchmakingStartedEvent\"}[$__range])), 1)) and (sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"MatchmakingStartedEvent\"}[$__range])) > 0)",
               "instant": true
             }
           ]
@@ -944,7 +944,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "(sum(increase(joutio_axon_events_published_total{application=\"joutio-matchmaking\", name=\"MatchmakingFailedEvent\"}[$__range])) / clamp_min(sum(increase(joutio_axon_events_published_total{application=\"joutio-matchmaking\", name=\"MatchmakingStartedEvent\"}[$__range])), 1)) and (sum(increase(joutio_axon_events_published_total{application=\"joutio-matchmaking\", name=\"MatchmakingStartedEvent\"}[$__range])) > 0)",
+              "expr": "(sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"MatchmakingFailedEvent\"}[$__range])) / clamp_min(sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"MatchmakingStartedEvent\"}[$__range])), 1)) and (sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"MatchmakingStartedEvent\"}[$__range])) > 0)",
               "instant": true
             }
           ]
@@ -994,7 +994,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-matchmaking\", name=\"MatchmakingCancelledEvent\"}[$__range]))",
+              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"MatchmakingCancelledEvent\"}[$__range]))",
               "instant": true
             }
           ]
@@ -1044,7 +1044,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-matchmaking\", name=\"MatchmakingFailedEvent\"}[$__range]))",
+              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"MatchmakingFailedEvent\"}[$__range]))",
               "instant": true
             }
           ]
@@ -1102,7 +1102,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-matchmaking\", name=\"RoomCreatedEvent\"}[$__range]))",
+              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"RoomCreatedEvent\"}[$__range]))",
               "instant": true
             }
           ]
@@ -1148,7 +1148,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-matchmaking\", name=\"RoomCompletedEvent\"}[$__range]))",
+              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"RoomCompletedEvent\"}[$__range]))",
               "instant": true
             }
           ]
@@ -1205,7 +1205,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "(sum(increase(joutio_axon_events_published_total{application=\"joutio-matchmaking\", name=\"RoomCompletedEvent\"}[$__range])) / clamp_min(sum(increase(joutio_axon_events_published_total{application=\"joutio-matchmaking\", name=\"RoomCreatedEvent\"}[$__range])), 1)) and (sum(increase(joutio_axon_events_published_total{application=\"joutio-matchmaking\", name=\"RoomCreatedEvent\"}[$__range])) > 0)",
+              "expr": "(sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"RoomCompletedEvent\"}[$__range])) / clamp_min(sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"RoomCreatedEvent\"}[$__range])), 1)) and (sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"RoomCreatedEvent\"}[$__range])) > 0)",
               "instant": true
             }
           ]
@@ -1262,7 +1262,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "(sum(increase(joutio_axon_events_published_total{application=\"joutio-matchmaking\", name=\"RoomFailedEvent\"}[$__range])) / clamp_min(sum(increase(joutio_axon_events_published_total{application=\"joutio-matchmaking\", name=\"RoomCreatedEvent\"}[$__range])), 1)) and (sum(increase(joutio_axon_events_published_total{application=\"joutio-matchmaking\", name=\"RoomCreatedEvent\"}[$__range])) > 0)",
+              "expr": "(sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"RoomFailedEvent\"}[$__range])) / clamp_min(sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"RoomCreatedEvent\"}[$__range])), 1)) and (sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"RoomCreatedEvent\"}[$__range])) > 0)",
               "instant": true
             }
           ]
@@ -1312,7 +1312,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-matchmaking\", name=\"RoomCancelledEvent\"}[$__range]))",
+              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"RoomCancelledEvent\"}[$__range]))",
               "instant": true
             }
           ]
@@ -1362,7 +1362,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-matchmaking\", name=\"RoomExpiredEvent\"}[$__range]))",
+              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"RoomExpiredEvent\"}[$__range]))",
               "instant": true
             }
           ]
@@ -1412,7 +1412,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-matchmaking\", name=\"RoomFailedEvent\"}[$__range]))",
+              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"RoomFailedEvent\"}[$__range]))",
               "instant": true
             }
           ]
@@ -1470,7 +1470,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-theme\", name=\"TopicFollowedEvent\"}[$__range]))",
+              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"TopicFollowedEvent\"}[$__range]))",
               "instant": true
             }
           ]
@@ -1516,7 +1516,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-theme\", name=\"TopicUnfollowedEvent\"}[$__range]))",
+              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"TopicUnfollowedEvent\"}[$__range]))",
               "instant": true
             }
           ]
@@ -1562,7 +1562,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-player\", name=\"PlayerFollowedEvent\"}[$__range]))",
+              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"PlayerFollowedEvent\"}[$__range]))",
               "instant": true
             }
           ]
@@ -1608,7 +1608,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-player\", name=\"PlayerUnfollowedEvent\"}[$__range]))",
+              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"PlayerUnfollowedEvent\"}[$__range]))",
               "instant": true
             }
           ]
@@ -1666,12 +1666,12 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-identity\", name=\"UserRegisteredEvent\"}[1d]))",
+              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"UserRegisteredEvent\"}[1d]))",
               "legendFormat": "inscriptions"
             },
             {
               "refId": "B",
-              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-identity\", name=\"UserLoggedInEvent\"}[1d]))",
+              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"UserLoggedInEvent\"}[1d]))",
               "legendFormat": "connexions"
             }
           ]
@@ -1717,27 +1717,27 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-game\", name=\"GameCreatedEvent\"}[1d]))",
+              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"GameCreatedEvent\"}[1d]))",
               "legendFormat": "créées"
             },
             {
               "refId": "B",
-              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-game\", name=\"GameEndedEvent\"}[1d]))",
+              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"GameEndedEvent\"}[1d]))",
               "legendFormat": "terminées"
             },
             {
               "refId": "C",
-              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-game\", name=\"GameCancelledEvent\"}[1d]))",
+              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"GameCancelledEvent\"}[1d]))",
               "legendFormat": "annulées"
             },
             {
               "refId": "D",
-              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-game\", name=\"GameForfeitedEvent\"}[1d]))",
+              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"GameForfeitedEvent\"}[1d]))",
               "legendFormat": "abandons"
             },
             {
               "refId": "E",
-              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-game\", name=\"QuestionAnsweredEvent\"}[1d]))",
+              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"QuestionAnsweredEvent\"}[1d]))",
               "legendFormat": "réponses"
             }
           ]
@@ -1783,27 +1783,27 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(increase(joutio_challenges_total{application=\"joutio-matchmaking\", outcome=\"SENT\"}[1d]))",
+              "expr": "sum(increase(joutio_challenges_total{application=\"joutio-app\", outcome=\"SENT\"}[1d]))",
               "legendFormat": "créés"
             },
             {
               "refId": "B",
-              "expr": "sum(increase(joutio_challenges_total{application=\"joutio-matchmaking\", outcome=\"ACCEPTED\"}[1d]))",
+              "expr": "sum(increase(joutio_challenges_total{application=\"joutio-app\", outcome=\"ACCEPTED\"}[1d]))",
               "legendFormat": "acceptés"
             },
             {
               "refId": "C",
-              "expr": "sum(increase(joutio_challenges_total{application=\"joutio-matchmaking\", outcome=\"DECLINED\"}[1d]))",
+              "expr": "sum(increase(joutio_challenges_total{application=\"joutio-app\", outcome=\"DECLINED\"}[1d]))",
               "legendFormat": "déclinés"
             },
             {
               "refId": "D",
-              "expr": "sum(increase(joutio_challenges_total{application=\"joutio-matchmaking\", outcome=\"CANCELLED\"}[1d]))",
+              "expr": "sum(increase(joutio_challenges_total{application=\"joutio-app\", outcome=\"CANCELLED\"}[1d]))",
               "legendFormat": "annulés"
             },
             {
               "refId": "E",
-              "expr": "sum(increase(joutio_challenges_total{application=\"joutio-matchmaking\", outcome=\"EXPIRED\"}[1d]))",
+              "expr": "sum(increase(joutio_challenges_total{application=\"joutio-app\", outcome=\"EXPIRED\"}[1d]))",
               "legendFormat": "expirés"
             }
           ]
@@ -1849,22 +1849,22 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-matchmaking\", name=\"MatchmakingStartedEvent\"}[1d]))",
+              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"MatchmakingStartedEvent\"}[1d]))",
               "legendFormat": "recherches"
             },
             {
               "refId": "B",
-              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-matchmaking\", name=\"MatchmakingMatchedEvent\"}[1d]))",
+              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"MatchmakingMatchedEvent\"}[1d]))",
               "legendFormat": "abouties"
             },
             {
               "refId": "C",
-              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-matchmaking\", name=\"MatchmakingCancelledEvent\"}[1d]))",
+              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"MatchmakingCancelledEvent\"}[1d]))",
               "legendFormat": "annulées"
             },
             {
               "refId": "D",
-              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-matchmaking\", name=\"MatchmakingFailedEvent\"}[1d]))",
+              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"MatchmakingFailedEvent\"}[1d]))",
               "legendFormat": "échouées"
             }
           ]
@@ -1910,27 +1910,27 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-matchmaking\", name=\"RoomCreatedEvent\"}[1d]))",
+              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"RoomCreatedEvent\"}[1d]))",
               "legendFormat": "créées"
             },
             {
               "refId": "B",
-              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-matchmaking\", name=\"RoomCompletedEvent\"}[1d]))",
+              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"RoomCompletedEvent\"}[1d]))",
               "legendFormat": "abouties"
             },
             {
               "refId": "C",
-              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-matchmaking\", name=\"RoomCancelledEvent\"}[1d]))",
+              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"RoomCancelledEvent\"}[1d]))",
               "legendFormat": "annulées"
             },
             {
               "refId": "D",
-              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-matchmaking\", name=\"RoomExpiredEvent\"}[1d]))",
+              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"RoomExpiredEvent\"}[1d]))",
               "legendFormat": "expirées"
             },
             {
               "refId": "E",
-              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-matchmaking\", name=\"RoomFailedEvent\"}[1d]))",
+              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"RoomFailedEvent\"}[1d]))",
               "legendFormat": "échouées"
             }
           ]
@@ -1976,22 +1976,22 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-theme\", name=\"TopicFollowedEvent\"}[1d]))",
+              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"TopicFollowedEvent\"}[1d]))",
               "legendFormat": "sujets suivis"
             },
             {
               "refId": "B",
-              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-theme\", name=\"TopicUnfollowedEvent\"}[1d]))",
+              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"TopicUnfollowedEvent\"}[1d]))",
               "legendFormat": "sujets désuivis"
             },
             {
               "refId": "C",
-              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-player\", name=\"PlayerFollowedEvent\"}[1d]))",
+              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"PlayerFollowedEvent\"}[1d]))",
               "legendFormat": "joueurs suivis"
             },
             {
               "refId": "D",
-              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-player\", name=\"PlayerUnfollowedEvent\"}[1d]))",
+              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"PlayerUnfollowedEvent\"}[1d]))",
               "legendFormat": "joueurs désuivis"
             }
           ]
@@ -2037,17 +2037,17 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-progression\", name=\"TopicProgressChangedEvent\"}[1d]))",
+              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"TopicProgressChangedEvent\"}[1d]))",
               "legendFormat": "XP attribués"
             },
             {
               "refId": "B",
-              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-progression\", name=\"MasteryTierReachedEvent\"}[1d]))",
+              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"MasteryTierReachedEvent\"}[1d]))",
               "legendFormat": "paliers atteints"
             },
             {
               "refId": "C",
-              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-progression\", name=\"BadgeEarnedEvent\"}[1d]))",
+              "expr": "sum(increase(joutio_axon_events_published_total{application=\"joutio-app\", name=\"BadgeEarnedEvent\"}[1d]))",
               "legendFormat": "badges obtenus"
             }
           ]

@@ -1,3 +1,0 @@
-kustomize:
-  images:
-  - ghcr.io/joutio/notification:0.6.1

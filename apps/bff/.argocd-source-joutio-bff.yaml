@@ -1,3 +1,0 @@
-kustomize:
-  images:
-  - ghcr.io/joutio/bff:0.14.0

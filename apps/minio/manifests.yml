@@ -32,7 +32,7 @@ spec:
       labels:
         app: minio
     spec:
-      # Données locales (local-path) : épinglé au nœud qui porte le volume (pi-node1 = Postgres+Kafka).
+      # Données locales (local-path) : épinglé au nœud qui porte le volume (pi-node1 = Postgres).
       nodeSelector:
         kubernetes.io/hostname: pi-node2
       initContainers:
@@ -166,7 +166,9 @@ data:
       "$MC" admin policy create local joutio-media-rw /config/joutio-media-rw.json >/dev/null 2>&1 || true
       "$MC" admin policy attach local joutio-media-rw --user "$JOUTIO_MEDIA_ACCESS_KEY" >/dev/null 2>&1 || true
     fi
-    echo "bucket joutio-media prêt (lecture publique, écriture BFF)"
+    echo "bucket joutio-media prêt (lecture publique, écriture joutio-app)"
+    # Sauvegardes de Postgres : aucune lecture publique.
+    "$MC" mb --ignore-existing local/joutio-backups
 ---
 apiVersion: batch/v1
 kind: Job
@@ -214,7 +216,7 @@ spec:
       secretName: media-joutio-com-tls
   rules:
     # Lecture publique des objets (bucket public-read GetObject) ; les écritures exigent
-    # l'utilisateur applicatif scellé (joutio-bff-media), utilisé uniquement par le BFF.
+    # l'utilisateur applicatif scellé (joutio-bff-media), utilisé uniquement par joutio-app.
     - host: media.joutio.com
       http:
         paths:
