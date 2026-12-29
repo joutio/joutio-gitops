@@ -136,8 +136,8 @@ data:
   JOUTIO_DB_USERNAME: joutio
   SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "20"
   MANAGEMENT_TRACING_SAMPLING_PROBABILITY: "0.01"
-  # Les adresses dont le compte naît administrateur.
-  JOUTIO_ADMIN_EMAILS: c.nadjim@gmail.com,contacts@joutio.com
+  # Les adresses des comptes staff : la liste fait foi, relue à chaque démarrage.
+  JOUTIO_ADMIN_EMAILS: c.nadjim@gmail.com
   # Facebook Login : App ID public ; le secret est scellé.
   JOUTIO_OAUTH2_FACEBOOK_CLIENT_ID: "1425718219165279"
   # Liens universels go.joutio.com. Apple : `TEAMID.com.joutio.app` ; Android : empreintes SHA-256 de la clé de
