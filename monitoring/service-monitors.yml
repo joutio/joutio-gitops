@@ -16,12 +16,13 @@ spec:
   selector:
     matchLabels:
       app.kubernetes.io/part-of: joutio
-    # `joutio-web` est un nginx statique (pas d'actuator) : exclu du scrape.
+    # `joutio-web` et `joutio-landing` sont des nginx statiques (pas d'actuator) : exclus du scrape, suivis par les sondes.
     matchExpressions:
       - key: app
         operator: NotIn
         values:
           - joutio-web
+          - joutio-landing
   endpoints:
     - port: http
       path: /actuator/prometheus

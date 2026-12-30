@@ -8,6 +8,9 @@ metadata:
 data:
   enabled_plugins: |
     [rabbitmq_stomp,rabbitmq_prometheus].
+  # La mémoire du conteneur (sa limite) : sans elle, RabbitMQ compte celle du Pi et se fait tuer avant de freiner les envois.
+  memory.conf: |
+    total_memory_available_override_value = 512MiB
 ---
 apiVersion: v1
 kind: Service
@@ -83,6 +86,9 @@ spec:
             - name: config
               mountPath: /etc/rabbitmq/enabled_plugins
               subPath: enabled_plugins
+            - name: config
+              mountPath: /etc/rabbitmq/conf.d/20-memory.conf
+              subPath: memory.conf
       volumes:
         - name: config
           configMap:

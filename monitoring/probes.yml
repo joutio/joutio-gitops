@@ -19,6 +19,7 @@ spec:
         probe_group: public
       static:
         - https://app.joutio.com
+        - https://joutio.com
         # API et identity : un document public (la racine exige un jeton, /actuator est fermé de l'extérieur).
         - https://api.joutio.com/.well-known/openid-configuration
         - https://identity.joutio.com/.well-known/openid-configuration

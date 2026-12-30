@@ -106,6 +106,73 @@ data:
         },
         {
           "type": "stat",
+          "title": "Instances joutio-server",
+          "description": "Deux attendues, une par Pi.",
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "count(up{job=\"joutio-server\"} == 1) or vector(0)",
+              "legendFormat": ""
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "red",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 1
+                  },
+                  {
+                    "color": "green",
+                    "value": 2
+                  }
+                ]
+              },
+              "color": {
+                "mode": "thresholds"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "auto",
+            "textMode": "auto",
+            "orientation": "auto",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            }
+          },
+          "id": 22,
+          "gridPos": {
+            "x": 0,
+            "y": 1,
+            "w": 3,
+            "h": 4
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        },
+        {
+          "type": "stat",
           "title": "Déploiements dégradés",
           "description": "Déploiements de joutio-prod avec moins de réplicas disponibles que demandé.",
           "targets": [
@@ -157,9 +224,9 @@ data:
           },
           "id": 2,
           "gridPos": {
-            "x": 0,
+            "x": 3,
             "y": 1,
-            "w": 4,
+            "w": 3,
             "h": 4
           },
           "datasource": {
@@ -220,9 +287,9 @@ data:
           },
           "id": 3,
           "gridPos": {
-            "x": 4,
+            "x": 6,
             "y": 1,
-            "w": 4,
+            "w": 3,
             "h": 4
           },
           "datasource": {
@@ -283,9 +350,9 @@ data:
           },
           "id": 4,
           "gridPos": {
-            "x": 8,
+            "x": 9,
             "y": 1,
-            "w": 4,
+            "w": 3,
             "h": 4
           },
           "datasource": {
@@ -348,7 +415,7 @@ data:
           "gridPos": {
             "x": 12,
             "y": 1,
-            "w": 4,
+            "w": 3,
             "h": 4
           },
           "datasource": {
@@ -409,9 +476,9 @@ data:
           },
           "id": 6,
           "gridPos": {
-            "x": 16,
+            "x": 15,
             "y": 1,
-            "w": 4,
+            "w": 3,
             "h": 4
           },
           "datasource": {
@@ -472,9 +539,76 @@ data:
           },
           "id": 7,
           "gridPos": {
-            "x": 20,
+            "x": 18,
             "y": 1,
-            "w": 4,
+            "w": 3,
+            "h": 4
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        },
+        {
+          "type": "stat",
+          "title": "Âge de la sauvegarde",
+          "description": "Dernière sauvegarde de Postgres réussie ; une toutes les 6 heures.",
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "time() - max(kube_cronjob_status_last_successful_time{namespace=\"joutio-prod\", cronjob=\"postgres-backup\"})",
+              "legendFormat": ""
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 25200
+                  },
+                  {
+                    "color": "red",
+                    "value": 46800
+                  }
+                ]
+              },
+              "color": {
+                "mode": "thresholds"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "auto",
+            "textMode": "auto",
+            "orientation": "auto",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            }
+          },
+          "id": 23,
+          "gridPos": {
+            "x": 21,
+            "y": 1,
+            "w": 3,
             "h": 4
           },
           "datasource": {
@@ -581,7 +715,7 @@ data:
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "sum(http:requests:rate5m{application=\"joutio-server\", outcome=\"SERVER_ERROR\"}) / clamp_min(sum(http:requests:rate5m{application=\"joutio-server\"}), 1e-9)",
+              "expr": "(sum(http:requests:rate5m{application=\"joutio-server\", outcome=\"SERVER_ERROR\"}) or vector(0)) / clamp_min(sum(http:requests:rate5m{application=\"joutio-server\"}), 1e-9)",
               "legendFormat": "5xx"
             }
           ],
