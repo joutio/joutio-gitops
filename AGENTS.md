@@ -18,7 +18,7 @@ Lire : `../../AGENTS.md`, puis **[`docs/ops/exploitation.md`](../../docs/ops/exp
 | `monitoring/` | ServiceMonitors, Probes, `prometheus-rules.yml`, exporters, `dashboards/`, datasources, `alertmanager-config.yml`, secrets |
 | `scripts/` | `seal-secrets.sh <cible>`, `reset.sh [--yes] [--media]`, `restore-postgres.sh <fichier>`, `reset-observability.sh` |
 
-Apps : `app` (serveur `joutio-app`), `joutio-web`, `joutio-web-console`, `joutio-landing`, `minio`.
+Apps : `app` (serveur `joutio-app`), `joutio-web`, `joutio-landing`, `minio`.
 
 ## Règles
 

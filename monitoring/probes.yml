@@ -22,6 +22,5 @@ spec:
         # API et identity : un document public (la racine exige un jeton, /actuator est fermé de l'extérieur).
         - https://api.joutio.com/.well-known/openid-configuration
         - https://identity.joutio.com/.well-known/openid-configuration
-        - https://console.joutio.com
         # Stockage d'images (MinIO) : endpoint de liveness public (200 sans authentification).
         - https://media.joutio.com/minio/health/live

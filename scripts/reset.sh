@@ -25,10 +25,10 @@ JOUTIO_NS="${JOUTIO_NS:-joutio-prod}"
 ARGOCD_NS="${ARGOCD_NS:-argocd}"
 
 # app-of-apps + infra + applications : on coupe leur auto-sync pendant la purge.
-APPS=(joutio-root joutio-infrastructure joutio-app joutio-web joutio-web-console)
+APPS=(joutio-root joutio-infrastructure joutio-app joutio-web)
 
 # Applications à resynchroniser après recréation de l'infra.
-SERVICES=(joutio-app joutio-web joutio-web-console)
+SERVICES=(joutio-app joutio-web)
 
 DBS=(joutio_app)
 
