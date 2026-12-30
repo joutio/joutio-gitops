@@ -3,8 +3,9 @@ kind: Kustomization
 namespace: joutio-prod
 resources:
   - configmap.yml
-  - postgres-init.yml
   - postgres.yml
   - postgres-backup.yml
+  - rabbitmq.yml
   - sealed-secret.yml
+  - broker-sealed-secret.yml
   - registry-secret.yml

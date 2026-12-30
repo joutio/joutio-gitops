@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
-# Restaure une sauvegarde du bucket `joutio-backups` dans la base `joutio_app_restore`, recréée à chaque fois.
-# La base `joutio_app` n'est pas touchée.
+# Restaure une sauvegarde du bucket `joutio-backups` dans la base `joutio_restore`, recréée à chaque fois.
+# La base `joutio` n'est pas touchée.
 #
 # Usage : ./scripts/restore-postgres.sh <fichier>     # par exemple 20261225-1817.dump
 #         ./scripts/restore-postgres.sh --list
@@ -18,10 +18,10 @@ if [[ "${FILE}" == "--list" ]]; then
 else
   [[ "${FILE}" =~ ^[0-9]{8}-[0-9]{4}\.dump$ ]] || { echo "nom de sauvegarde inattendu : ${FILE}" >&2; exit 2; }
   FETCH="mc cp local/joutio-backups/${FILE} /dump/joutio.dump"
-  RESTORE='dropdb -h postgres -U "$POSTGRES_USER" --if-exists joutio_app_restore
-    createdb -h postgres -U "$POSTGRES_USER" joutio_app_restore
-    pg_restore -h postgres -U "$POSTGRES_USER" -d joutio_app_restore --exit-on-error /dump/joutio.dump
-    echo "restaurée dans joutio_app_restore"'
+  RESTORE='dropdb -h postgres -U "$POSTGRES_USER" --if-exists joutio_restore
+    createdb -h postgres -U "$POSTGRES_USER" joutio_restore
+    pg_restore -h postgres -U "$POSTGRES_USER" -d joutio_restore --exit-on-error /dump/joutio.dump
+    echo "restaurée dans joutio_restore"'
 fi
 
 kubectl -n "${NS}" delete job "${JOB}" --ignore-not-found >/dev/null

@@ -1,8 +1,0 @@
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: joutio-postgres-init
-  namespace: joutio-prod
-data:
-  001-databases.sql: |
-    CREATE DATABASE joutio_app OWNER joutio ENCODING 'UTF8';

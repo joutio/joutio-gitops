@@ -326,7 +326,7 @@ data:
         {
           "id": 8,
           "type": "timeseries",
-          "title": "Préparation de salle p95 (room-saga)",
+          "title": "Préparation de salle p95",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
@@ -364,7 +364,7 @@ data:
               "legendFormat": "{{kind}}"
             }
           ],
-          "description": "Création de salle → ROOM_COMPLETED. Seuil 5 s : au-delà, la room-saga (requêtes profils/questions synchrones) décroche."
+          "description": "Création de la salle → salle prête. Seuil 5 s."
         },
         {
           "id": 9,
@@ -412,7 +412,7 @@ data:
         {
           "id": 10,
           "type": "timeseries",
-          "title": "Inscription → profil p95 (saga profil)",
+          "title": "Inscription → profil p95",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
@@ -450,12 +450,12 @@ data:
               "legendFormat": "p95"
             }
           ],
-          "description": "1er login OTP → /api/me avec pseudonyme : lag Kafka + CreateProfileSaga (seuil 5 s)."
+          "description": "Première connexion par code → pseudonyme lisible (seuil 5 s)."
         },
         {
           "id": 11,
           "type": "timeseries",
-          "title": "Dérive des rounds p95 (deadlines)",
+          "title": "Dérive des manches p95",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
@@ -536,7 +536,7 @@ data:
               "legendFormat": "{{kind}}"
             }
           ],
-          "description": "POST answer → PLAYER_ANSWERED du joueur : commande Axon → événement → Kafka → BFF → STOMP (seuil 1,5 s)."
+          "description": "Réponse envoyée → état du duel reçu par le joueur (seuil 1,5 s)."
         },
         {
           "id": 13,
@@ -579,7 +579,7 @@ data:
               "legendFormat": "retard {{kind}}"
             }
           ],
-          "description": "Arrivée de la réponse du bot − instant prévu (deadline BOT_ANSWERS). Remplace la latence de push (retirée) ; les réponses manquées sont dans le panneau des incidents."
+          "description": "Arrivée de la réponse du robot − instant prévu. Les réponses manquées sont dans le panneau des incidents."
         },
         {
           "id": 14,
@@ -701,138 +701,9 @@ data:
           "panels": []
         },
         {
-          "id": 18,
-          "type": "timeseries",
-          "title": "Âge des événements p95 par processor",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "gridPos": {
-            "h": 8,
-            "w": 8,
-            "x": 0,
-            "y": 43
-          },
-          "fieldConfig": {
-            "defaults": {
-              "unit": "s",
-              "custom": {
-                "fillOpacity": 10,
-                "lineWidth": 1
-              }
-            },
-            "overrides": []
-          },
-          "options": {
-            "legend": {
-              "displayMode": "list",
-              "placement": "bottom"
-            },
-            "tooltip": {
-              "mode": "multi",
-              "sort": "desc"
-            }
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "expr": "histogram_quantile(0.95, sum by (application, processor, le) (rate(joutio_axon_event_age_seconds_bucket{application=~\"joutio-.*\"}[1m])))",
-              "legendFormat": "{{application}} {{processor}}"
-            }
-          ],
-          "description": "Publication → traitement, hors replay. Objectif < 500 ms pour game-projection et game-flow-saga à 100 VU."
-        },
-        {
-          "id": 19,
-          "type": "timeseries",
-          "title": "Retard des deadlines p95",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "gridPos": {
-            "h": 8,
-            "w": 8,
-            "x": 8,
-            "y": 43
-          },
-          "fieldConfig": {
-            "defaults": {
-              "unit": "s",
-              "custom": {
-                "fillOpacity": 10,
-                "lineWidth": 1
-              }
-            },
-            "overrides": []
-          },
-          "options": {
-            "legend": {
-              "displayMode": "list",
-              "placement": "bottom"
-            },
-            "tooltip": {
-              "mode": "multi",
-              "sort": "desc"
-            }
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "expr": "histogram_quantile(0.95, sum by (application, deadline, le) (rate(joutio_axon_deadline_delay_seconds_bucket{application=~\"joutio-.*\"}[1m])))",
-              "legendFormat": "{{application}} {{deadline}}"
-            }
-          ],
-          "description": "Déclenchement réel − instant prévu. Cause directe de round_drift et bot_answer_lag."
-        },
-        {
-          "id": 20,
-          "type": "timeseries",
-          "title": "Bus de commandes p95 (top 10)",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "gridPos": {
-            "h": 8,
-            "w": 8,
-            "x": 16,
-            "y": 43
-          },
-          "fieldConfig": {
-            "defaults": {
-              "unit": "s",
-              "custom": {
-                "fillOpacity": 10,
-                "lineWidth": 1
-              }
-            },
-            "overrides": []
-          },
-          "options": {
-            "legend": {
-              "displayMode": "list",
-              "placement": "bottom"
-            },
-            "tooltip": {
-              "mode": "multi",
-              "sort": "desc"
-            }
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "expr": "topk(10, histogram_quantile(0.95, sum by (command, le) (rate(joutio_axon_grpc_command_seconds_bucket{application=~\"joutio-.*\"}[1m]))))",
-              "legendFormat": "{{command}}"
-            }
-          ],
-          "description": "Aller-retour d'une commande envoyée à un pair par le bus gRPC, traitement du pair compris (les commandes traitées sur place n'y figurent pas)."
-        },
-        {
           "id": 21,
           "type": "timeseries",
-          "title": "Sessions STOMP",
+          "title": "Connexions au courtier",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
@@ -841,7 +712,7 @@ data:
             "h": 8,
             "w": 8,
             "x": 0,
-            "y": 51
+            "y": 43
           },
           "fieldConfig": {
             "defaults": {
@@ -866,196 +737,23 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum by (pod) (joutio_stomp_sessions)",
-              "legendFormat": "sessions {{pod}}"
+              "expr": "sum(rabbitmq_connections)",
+              "legendFormat": "connexions"
             }
-          ],
-          "description": "Après un run, les sessions reviennent à 0 en moins d'une minute."
-        },
-        {
-          "id": 23,
-          "type": "timeseries",
-          "title": "Retard des processors (messages)",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "gridPos": {
-            "h": 8,
-            "w": 8,
-            "x": 16,
-            "y": 51
-          },
-          "fieldConfig": {
-            "defaults": {
-              "unit": "short",
-              "custom": {
-                "fillOpacity": 10,
-                "lineWidth": 1
-              }
-            },
-            "overrides": []
-          },
-          "options": {
-            "legend": {
-              "displayMode": "list",
-              "placement": "bottom"
-            },
-            "tooltip": {
-              "mode": "multi",
-              "sort": "desc"
-            }
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "expr": "max by (application, processor) (joutio_axon_console_processor_lag{application=~\"joutio-.*\"})",
-              "legendFormat": "{{application}} {{processor}}"
-            }
-          ],
-          "description": "Messages non lus par segment, relevés toutes les 30 s."
-        },
-        {
-          "id": 24,
-          "type": "timeseries",
-          "title": "Attente d'appariement p95 (serveur)",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "gridPos": {
-            "h": 8,
-            "w": 8,
-            "x": 0,
-            "y": 59
-          },
-          "fieldConfig": {
-            "defaults": {
-              "unit": "s",
-              "custom": {
-                "fillOpacity": 10,
-                "lineWidth": 1
-              }
-            },
-            "overrides": []
-          },
-          "options": {
-            "legend": {
-              "displayMode": "list",
-              "placement": "bottom"
-            },
-            "tooltip": {
-              "mode": "multi",
-              "sort": "desc"
-            }
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "expr": "histogram_quantile(0.95, sum by (outcome, le) (rate(joutio_matchmaking_wait_seconds_bucket{application=~\"joutio-.*\"}[1m])))",
-              "legendFormat": "{{outcome}}"
-            }
-          ],
-          "description": "Ticket → appariement, mesuré par matchmaking."
-        },
-        {
-          "id": 25,
-          "type": "timeseries",
-          "title": "Issues des recherches /s",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "gridPos": {
-            "h": 8,
-            "w": 8,
-            "x": 8,
-            "y": 59
-          },
-          "fieldConfig": {
-            "defaults": {
-              "unit": "ops",
-              "custom": {
-                "fillOpacity": 10,
-                "lineWidth": 1
-              }
-            },
-            "overrides": []
-          },
-          "options": {
-            "legend": {
-              "displayMode": "list",
-              "placement": "bottom"
-            },
-            "tooltip": {
-              "mode": "multi",
-              "sort": "desc"
-            }
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "expr": "sum by (outcome) (rate(joutio_matchmaking_outcomes_total[1m]))",
-              "legendFormat": "{{outcome}}"
-            }
-          ],
-          "description": "MATCHED, CANCELLED, EXPIRED, FAILED."
-        },
-        {
-          "id": 26,
-          "type": "timeseries",
-          "title": "Parties créées /s",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "gridPos": {
-            "h": 8,
-            "w": 8,
-            "x": 16,
-            "y": 59
-          },
-          "fieldConfig": {
-            "defaults": {
-              "unit": "ops",
-              "custom": {
-                "fillOpacity": 10,
-                "lineWidth": 1
-              }
-            },
-            "overrides": []
-          },
-          "options": {
-            "legend": {
-              "displayMode": "list",
-              "placement": "bottom"
-            },
-            "tooltip": {
-              "mode": "multi",
-              "sort": "desc"
-            }
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "expr": "sum by (opponent) (rate(joutio_game_started_total[1m]))",
-              "legendFormat": "{{opponent}}"
-            }
-          ],
-          "description": "Par type d'adversaire (bot, human)."
+          ]
         },
         {
           "type": "text",
           "title": "Cluster sous charge",
           "gridPos": {
             "x": 0,
-            "y": 67,
+            "y": 51,
             "w": 24,
             "h": 3
           },
           "options": {
             "mode": "markdown",
-            "content": "Pendant une campagne, garder la même plage de temps et ouvrir : [40 · Infra — cluster](/d/joutio-infra-cluster) (CPU par nœud et par pod, HPA), [20 · Axon](/d/joutio-axon) (processors, lag, commandes p95), [41 · Infra — données](/d/joutio-infra-data) (connexions et requêtes Postgres, Kafka), [10 · Service](/d/joutio-service) (JVM, Hikari)."
+            "content": "Pendant une campagne, garder la même plage de temps et ouvrir : [40 · Infra — cluster](/d/joutio-infra-cluster) (CPU par nœud et par pod), [41 · Infra — données](/d/joutio-infra-data) (Postgres et RabbitMQ), [10 · Service](/d/joutio-service) (JVM, Hikari), [11 · Temps réel](/d/joutio-realtime)."
           },
           "id": 16
         }

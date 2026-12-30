@@ -1,3 +1,0 @@
-kustomize:
-  images:
-  - ghcr.io/joutio/app:1.29.0

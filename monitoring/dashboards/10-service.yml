@@ -94,8 +94,8 @@ data:
             "regex": "",
             "hide": 0,
             "current": {
-              "text": "joutio-bff",
-              "value": "joutio-bff"
+              "text": "joutio-server",
+              "value": "joutio-server"
             }
           },
           {
@@ -1489,7 +1489,7 @@ data:
         {
           "type": "timeseries",
           "title": "Threads par état",
-          "description": "Chaque segment Axon, consumer Kafka, pool Hikari ou executor ajoute des threads : comparer avant/après un déploiement.",
+          "description": "Pool Hikari et executors compris : comparer avant et après un déploiement.",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
@@ -1880,7 +1880,7 @@ data:
         {
           "type": "timeseries",
           "title": "Acquisitions de connexion /s",
-          "description": "Une transaction = une acquisition. Au repos, c'est le rythme du polling (tokens Axon, event store, deadlines).",
+          "description": "Une transaction = une acquisition. Au repos, le rythme est celui des minuteurs (présence, recherches, échéances).",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"

@@ -1,9 +1,9 @@
-# WebSocket et STOMP du BFF.
+# WebSocket, STOMP et RabbitMQ.
 # Le JSON ci-dessous est la source du dashboard : le modifier ici (un export Grafana se recolle tel quel).
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: grafana-dashboard-11-bff-realtime
+  name: grafana-dashboard-11-realtime
   namespace: monitoring
   labels:
     grafana_dashboard: "1"
@@ -11,15 +11,14 @@ metadata:
   annotations:
     grafana_folder: "Services"
 data:
-  11-bff-realtime.json: |
+  11-realtime.json: |
     {
-      "uid": "joutio-bff-realtime",
-      "title": "11 · BFF temps réel",
-      "description": "WebSocket et STOMP du BFF : handshakes, executors de messages, réponses tardives.",
+      "uid": "joutio-realtime",
+      "title": "11 · Temps réel",
+      "description": "WebSocket, STOMP et RabbitMQ : handshakes, executors de messages, réponses tardives.",
       "tags": [
         "joutio",
-        "service",
-        "bff"
+        "service"
       ],
       "editable": true,
       "graphTooltip": 1,
@@ -53,7 +52,7 @@ data:
             },
             "enable": true,
             "iconColor": "blue",
-            "expr": "count by (application, version) (process_start_time_seconds{namespace=\"joutio-prod\", application=\"joutio-app\"}) unless count by (application, version) (process_start_time_seconds{namespace=\"joutio-prod\", application=\"joutio-app\"} offset 5m)",
+            "expr": "count by (application, version) (process_start_time_seconds{namespace=\"joutio-prod\", application=\"joutio-server\"}) unless count by (application, version) (process_start_time_seconds{namespace=\"joutio-prod\", application=\"joutio-server\"} offset 5m)",
             "step": "5m",
             "titleFormat": "Déploiement {{application}}",
             "textFormat": "version {{version}}",
@@ -84,10 +83,10 @@ data:
               "uid": "${datasource}"
             },
             "query": {
-              "query": "label_values(process_start_time_seconds{application=\"joutio-app\"}, pod)",
+              "query": "label_values(process_start_time_seconds{application=\"joutio-server\"}, pod)",
               "refId": "pod"
             },
-            "definition": "label_values(process_start_time_seconds{application=\"joutio-app\"}, pod)",
+            "definition": "label_values(process_start_time_seconds{application=\"joutio-server\"}, pod)",
             "refresh": 2,
             "sort": 1,
             "multi": true,
@@ -144,7 +143,7 @@ data:
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "sum by (status) (rate(http_server_requests_seconds_count{application=\"joutio-app\", pod=~\"$pod\", uri=~\"/ws.*\"}[5m]))",
+              "expr": "sum by (status) (rate(http_server_requests_seconds_count{application=\"joutio-server\", pod=~\"$pod\", uri=~\"/ws.*\"}[5m]))",
               "legendFormat": "{{status}}"
             }
           ],
@@ -202,8 +201,8 @@ data:
         },
         {
           "type": "timeseries",
-          "title": "Réponses de duel refusées par game",
-          "description": "AnswerQuestionCommand en échec côté game : réponse après l'échéance (+ 1 s de grâce), manche close ou partie finie.",
+          "title": "Connexions STOMP au courtier",
+          "description": "Une par appareil connecté, plus une par instance de joutio-server.",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
@@ -215,8 +214,8 @@ data:
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "sum by (pod) (increase(joutio_axon_commands_total{application=\"joutio-app\", name=\"AnswerQuestionCommand\", result=\"failure\"}[5m]))",
-              "legendFormat": "{{pod}}"
+              "expr": "sum(rabbitmq_connections)",
+              "legendFormat": "connexions"
             }
           ],
           "fieldConfig": {
@@ -300,7 +299,7 @@ data:
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "sum by (name) (executor_active_threads{application=\"joutio-app\", pod=~\"$pod\", name=~\"clientInbound.*|clientOutbound.*|broker.*|messageBroker.*\"})",
+              "expr": "sum by (name) (executor_active_threads{application=\"joutio-server\", pod=~\"$pod\", name=~\"clientInbound.*|clientOutbound.*|broker.*|messageBroker.*\"})",
               "legendFormat": "{{name}}"
             }
           ],
@@ -372,7 +371,7 @@ data:
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "sum by (name) (executor_queued_tasks{application=\"joutio-app\", pod=~\"$pod\", name=~\"clientInbound.*|clientOutbound.*|broker.*|messageBroker.*\"})",
+              "expr": "sum by (name) (executor_queued_tasks{application=\"joutio-server\", pod=~\"$pod\", name=~\"clientInbound.*|clientOutbound.*|broker.*|messageBroker.*\"})",
               "legendFormat": "{{name}}"
             }
           ],
@@ -444,7 +443,7 @@ data:
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "sum by (name) (rate(executor_completed_tasks_total{application=\"joutio-app\", pod=~\"$pod\", name=~\"clientInbound.*|clientOutbound.*|broker.*|messageBroker.*\"}[5m]))",
+              "expr": "sum by (name) (rate(executor_completed_tasks_total{application=\"joutio-server\", pod=~\"$pod\", name=~\"clientInbound.*|clientOutbound.*|broker.*|messageBroker.*\"}[5m]))",
               "legendFormat": "{{name}}"
             }
           ],
@@ -517,7 +516,7 @@ data:
         {
           "type": "timeseries",
           "title": "CPU par pod",
-          "description": "Détail complet du service : 10 · Service avec application = joutio-bff.",
+          "description": "Détail complet du service : 10 · Service avec application = joutio-server.",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
@@ -529,17 +528,8 @@ data:
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "sum by (pod) (node_namespace_pod_container:container_cpu_usage_seconds_total:sum_rate5m{namespace=\"joutio-prod\", container=\"joutio-bff\", pod=~\"$pod\"})",
+              "expr": "sum by (pod) (node_namespace_pod_container:container_cpu_usage_seconds_total:sum_rate5m{namespace=\"joutio-prod\", container=\"joutio-server\", pod=~\"$pod\"})",
               "legendFormat": "{{pod}}"
-            },
-            {
-              "refId": "B",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${datasource}"
-              },
-              "expr": "sum(kube_horizontalpodautoscaler_status_current_replicas{namespace=\"joutio-prod\", horizontalpodautoscaler=\"joutio-bff\"})",
-              "legendFormat": "réplicas HPA"
             }
           ],
           "fieldConfig": {
@@ -627,7 +617,7 @@ data:
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "sum by (pod) (jvm_threads_live_threads{application=\"joutio-app\", pod=~\"$pod\"})",
+              "expr": "sum by (pod) (jvm_threads_live_threads{application=\"joutio-server\", pod=~\"$pod\"})",
               "legendFormat": "{{pod}}"
             }
           ],

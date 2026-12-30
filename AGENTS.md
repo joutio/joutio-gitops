@@ -13,19 +13,20 @@ Lire : `../../AGENTS.md`, puis **[`docs/ops/exploitation.md`](../../docs/ops/exp
 | Dossier | Contenu |
 |---|---|
 | `argocd/` | `root-app.yml`, une Application par app et addon (`applications/`), config OIDC (`config/`), Image Updater, identifiants du dépôt |
-| `infrastructure/` | Postgres (`postgres-init.yml` : la base `joutio_app`), sauvegarde (`postgres-backup.yml`), config, secrets |
+| `infrastructure/` | Postgres (base `joutio`), sa sauvegarde (`postgres-backup.yml`), RabbitMQ, config, secrets |
 | `apps/<app>/` | `manifests.yml`, `kustomization.yml`, SealedSecrets, `autoscaling.yml` (HPA/PDB, web seulement), ingress |
 | `monitoring/` | ServiceMonitors, Probes, `prometheus-rules.yml`, exporters, `dashboards/`, datasources, `alertmanager-config.yml`, secrets |
 | `scripts/` | `seal-secrets.sh <cible>`, `reset.sh [--yes] [--media]`, `restore-postgres.sh <fichier>`, `reset-observability.sh` |
 
-Apps : `app` (serveur `joutio-app`), `joutio-web`, `joutio-landing`, `minio`.
+Apps : `joutio-server`, `joutio-web`, `joutio-landing`, `minio`.
 
 ## Règles
 
 - Rien en clair : tout secret passe par `scripts/seal-secrets.sh`.
-- `joutio-app` : **1 réplique**, `strategy: Recreate`, aucun HPA (le temps réel et les minuteurs vivent dans le
-  processus).
-- `/actuator` ne sort pas du cluster : tout nouveau domaine vers `joutio-app` porte le middleware `actuator-deny`.
+- `joutio-server` : **2 répliques**, une par Pi, sans HPA. Au déploiement, une instance s'arrête avant que la suivante
+  démarre (`maxSurge: 0`) : pas de troisième JVM sur deux Pi. Le pool Hikari se règle par instance, sous les 50 connexions de Postgres.
+- RabbitMQ ne garde rien : une réplique, aucun volume.
+- `/actuator` ne sort pas du cluster : tout nouveau domaine vers `joutio-server` porte le middleware `actuator-deny`.
 - Un Deployment piloté par HPA ne fixe pas `replicas`.
 - Sondes tolérantes à la saturation. Ne pas les resserrer sans mesure.
 - Les tags d'image sont écrits par Image Updater (git write-back) : ne pas les éditer à la main.

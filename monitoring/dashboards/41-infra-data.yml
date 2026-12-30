@@ -1,4 +1,4 @@
-# Postgres (par base, pg_stat_statements), Kafka, MinIO.
+# Postgres (par base, pg_stat_statements), RabbitMQ, MinIO.
 # Le JSON ci-dessous est la source du dashboard : le modifier ici (un export Grafana se recolle tel quel).
 apiVersion: v1
 kind: ConfigMap
@@ -15,12 +15,12 @@ data:
     {
       "uid": "joutio-infra-data",
       "title": "41 · Infra — données",
-      "description": "Postgres (par base et par requête), Kafka, MinIO.",
+      "description": "Postgres (par base et par requête), RabbitMQ, MinIO.",
       "tags": [
         "joutio",
         "infra",
         "postgres",
-        "kafka"
+        "rabbitmq"
       ],
       "editable": true,
       "graphTooltip": 1,
@@ -514,7 +514,6 @@ data:
         {
           "type": "timeseries",
           "title": "Transactions /s par base",
-          "description": "Au repos, ce débit est fait de claims de tokens, de polling de l'event store et de db-scheduler.",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
@@ -739,7 +738,6 @@ data:
         {
           "type": "timeseries",
           "title": "Lignes écrites /s par base",
-          "description": "Un UPDATE par seconde sur token_entry au repos = un processor qui prolonge son claim.",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
@@ -1242,7 +1240,7 @@ data:
         {
           "id": 18,
           "type": "row",
-          "title": "Kafka",
+          "title": "RabbitMQ et MinIO",
           "collapsed": false,
           "gridPos": {
             "x": 0,
@@ -1254,8 +1252,7 @@ data:
         },
         {
           "type": "stat",
-          "title": "Brokers",
-          "description": "",
+          "title": "RabbitMQ",
           "targets": [
             {
               "refId": "A",
@@ -1263,7 +1260,7 @@ data:
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "max(kafka_brokers)",
+              "expr": "max(up{job=\"rabbitmq\"})",
               "legendFormat": ""
             }
           ],
@@ -1317,8 +1314,7 @@ data:
         },
         {
           "type": "stat",
-          "title": "Partitions sous-répliquées",
-          "description": "",
+          "title": "Files ouvertes",
           "targets": [
             {
               "refId": "A",
@@ -1326,7 +1322,7 @@ data:
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "sum(kafka_topic_partition_under_replicated_partition) or vector(0)",
+              "expr": "sum(rabbitmq_queues)",
               "legendFormat": ""
             }
           ],
@@ -1376,12 +1372,12 @@ data:
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
-          }
+          },
+          "description": "Trois ou quatre par appareil connecté, une par abonnement."
         },
         {
           "type": "stat",
-          "title": "CPU Kafka",
-          "description": "",
+          "title": "CPU RabbitMQ",
           "targets": [
             {
               "refId": "A",
@@ -1389,7 +1385,7 @@ data:
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "sum(node_namespace_pod_container:container_cpu_usage_seconds_total:sum_rate5m{namespace=\"joutio-prod\", pod=~\"kafka-.*\", container!=\"\"})",
+              "expr": "sum(node_namespace_pod_container:container_cpu_usage_seconds_total:sum_rate5m{namespace=\"joutio-prod\", pod=~\"rabbitmq-.*\", container!=\"\"})",
               "legendFormat": ""
             }
           ],
@@ -1440,8 +1436,7 @@ data:
         },
         {
           "type": "stat",
-          "title": "Mémoire Kafka",
-          "description": "",
+          "title": "Mémoire RabbitMQ",
           "targets": [
             {
               "refId": "A",
@@ -1449,7 +1444,7 @@ data:
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "sum(node_namespace_pod_container:container_memory_working_set_bytes{namespace=\"joutio-prod\", pod=~\"kafka-.*\", container!=\"\"})",
+              "expr": "sum(node_namespace_pod_container:container_memory_working_set_bytes{namespace=\"joutio-prod\", pod=~\"rabbitmq-.*\", container!=\"\"})",
               "legendFormat": ""
             }
           ],
@@ -1495,7 +1490,8 @@ data:
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
-          }
+          },
+          "description": "Limite 512 Mi."
         },
         {
           "type": "stat",
@@ -1618,8 +1614,7 @@ data:
         },
         {
           "type": "timeseries",
-          "title": "Messages /s par topic",
-          "description": "Variation de l'offset de tête (une gauge) sur 5 min.",
+          "title": "Messages /s",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
@@ -1631,8 +1626,17 @@ data:
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "sum by (topic) (delta(kafka_topic_partition_current_offset{topic!~\"__.*\"}[5m])) / 300",
-              "legendFormat": "{{topic}}"
+              "expr": "sum(rate(rabbitmq_global_messages_received_total[5m]))",
+              "legendFormat": "reçus"
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "sum(rate(rabbitmq_global_messages_delivered_total[5m]))",
+              "legendFormat": "remis"
             }
           ],
           "fieldConfig": {
@@ -1686,12 +1690,12 @@ data:
             "y": 57,
             "w": 12,
             "h": 8
-          }
+          },
+          "description": "Reçus des instances de joutio-server, puis remis aux appareils."
         },
         {
           "type": "timeseries",
-          "title": "Lag par consumer group",
-          "description": "Les consumers de la source Axon n'ont pas de group : leur retard se lit dans 20 · Axon (processors en retard).",
+          "title": "Messages en attente",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
@@ -1703,8 +1707,8 @@ data:
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "sum by (consumergroup, topic) (kafka_consumergroup_lag)",
-              "legendFormat": "{{consumergroup}} · {{topic}}"
+              "expr": "sum(rabbitmq_queue_messages_ready)",
+              "legendFormat": "en attente"
             }
           ],
           "fieldConfig": {
@@ -1758,7 +1762,8 @@ data:
             "y": 57,
             "w": 12,
             "h": 8
-          }
+          },
+          "description": "Une file qui grossit : un appareil ne lit plus."
         },
         {
           "type": "timeseries",
@@ -1775,7 +1780,7 @@ data:
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "sum by (pod) (node_namespace_pod_container:container_cpu_usage_seconds_total:sum_rate5m{namespace=~\"joutio-prod|monitoring\", pod=~\"postgres.*|kafka.*|minio.*\"})",
+              "expr": "sum by (pod) (node_namespace_pod_container:container_cpu_usage_seconds_total:sum_rate5m{namespace=~\"joutio-prod|monitoring\", pod=~\"postgres.*|rabbitmq.*|minio.*\"})",
               "legendFormat": "{{pod}}"
             }
           ],

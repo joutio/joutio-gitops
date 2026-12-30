@@ -1,0 +1,89 @@
+# Courtier STOMP du temps réel : il porte les messages d'une instance de joutio-server à l'autre. Rien n'y est gardé
+# (files exclusives des connexions en cours) : aucun volume. Redémarré, les clients se reconnectent et relisent leurs écrans.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: joutio-rabbitmq-config
+  namespace: joutio-prod
+data:
+  enabled_plugins: |
+    [rabbitmq_stomp,rabbitmq_prometheus].
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rabbitmq
+  namespace: joutio-prod
+  labels:
+    app: rabbitmq
+spec:
+  selector:
+    app: rabbitmq
+  ports:
+    - name: stomp
+      port: 61613
+      targetPort: stomp
+    - name: metrics
+      port: 15692
+      targetPort: metrics
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rabbitmq
+  namespace: joutio-prod
+  labels:
+    app: rabbitmq
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: rabbitmq
+  template:
+    metadata:
+      labels:
+        app: rabbitmq
+    spec:
+      containers:
+        - name: rabbitmq
+          image: rabbitmq:4.4.2-alpine
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: RABBITMQ_DEFAULT_USER
+              valueFrom:
+                secretKeyRef:
+                  name: joutio-broker-secret
+                  key: JOUTIO_BROKER_USERNAME
+            - name: RABBITMQ_DEFAULT_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: joutio-broker-secret
+                  key: JOUTIO_BROKER_PASSWORD
+          ports:
+            - name: stomp
+              containerPort: 61613
+            - name: metrics
+              containerPort: 15692
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          readinessProbe:
+            tcpSocket:
+              port: stomp
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+          volumeMounts:
+            - name: config
+              mountPath: /etc/rabbitmq/enabled_plugins
+              subPath: enabled_plugins
+      volumes:
+        - name: config
+          configMap:
+            name: joutio-rabbitmq-config

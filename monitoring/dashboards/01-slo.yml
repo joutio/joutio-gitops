@@ -94,8 +94,8 @@ data:
             "regex": "",
             "hide": 0,
             "current": {
-              "text": "joutio-bff",
-              "value": "joutio-bff"
+              "text": "joutio-server",
+              "value": "joutio-server"
             }
           }
         ]

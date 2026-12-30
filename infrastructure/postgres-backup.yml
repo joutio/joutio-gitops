@@ -20,7 +20,7 @@ spec:
           initContainers:
             - name: dump
               image: postgres:16-alpine
-              command: [sh, -ec, 'pg_dump -Fc -h postgres -U "$POSTGRES_USER" -f /dump/joutio.dump joutio_app']
+              command: [sh, -ec, 'pg_dump -Fc -h postgres -U "$POSTGRES_USER" -f /dump/joutio.dump joutio']
               envFrom:
                 - configMapRef:
                     name: joutio-infra-config

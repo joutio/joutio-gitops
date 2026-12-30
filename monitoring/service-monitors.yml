@@ -1,6 +1,6 @@
-# Scrape /actuator/prometheus de joutio-app.
+# Scrape /actuator/prometheus de joutio-server.
 # Tous exposent le port de Service nommé `http` (80 -> 8080), endpoint permitAll côté sécurité.
-# Le job label vaut le label `app` du Service (`joutio-app`).
+# Le job label vaut le label `app` du Service (`joutio-server`).
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
@@ -29,6 +29,26 @@ spec:
       scrapeTimeout: 10s
       # Conserve les labels applicatifs (application/environment/version) plutôt que de les écraser.
       honorLabels: true
+---
+# RabbitMQ : plugin rabbitmq_prometheus.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: rabbitmq
+  namespace: joutio-prod
+  labels:
+    app.kubernetes.io/part-of: joutio
+spec:
+  jobLabel: app
+  selector:
+    matchLabels:
+      app: rabbitmq
+  namespaceSelector:
+    matchNames:
+      - joutio-prod
+  endpoints:
+    - port: metrics
+      interval: 30s
 ---
 # Exporter Postgres (déployé dans joutio-prod, à côté de la base).
 apiVersion: monitoring.coreos.com/v1

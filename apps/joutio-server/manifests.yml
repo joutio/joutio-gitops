@@ -1,59 +1,57 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: joutio-app
+  name: joutio-server
   namespace: joutio-prod
   labels:
     app.kubernetes.io/part-of: joutio
-    app: joutio-app
+    app: joutio-server
 spec:
-  # Une seule instance : le temps réel et les minuteurs vivent dans le processus. Aucun HPA.
-  replicas: 1
+  # Deux instances, une par Pi. Présence, sessions et minuteurs vivent en base, le temps réel passe par RabbitMQ
+  # (docs/serveur/architecture.md du workspace). Une troisième JVM ne tient pas : une instance s'arrête avant que la
+  # suivante démarre.
+  replicas: 2
   strategy:
-    type: Recreate
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   selector:
     matchLabels:
-      app: joutio-app
+      app: joutio-server
   template:
     metadata:
       labels:
         app.kubernetes.io/part-of: joutio
-        app: joutio-app
+        app: joutio-server
     spec:
       imagePullSecrets:
         - name: ghcr-pull
       terminationGracePeriodSeconds: 40
-      # Hors du nœud de Postgres quand l'autre a de la place.
-      affinity:
-        podAntiAffinity:
-          preferredDuringSchedulingIgnoredDuringExecution:
-            - weight: 100
-              podAffinityTerm:
-                topologyKey: kubernetes.io/hostname
-                labelSelector:
-                  matchLabels:
-                    app: postgres
+      # Un Pi chacune ; les deux sur le même si l'autre est arrêté.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: joutio-server
       containers:
-        - name: joutio-app
-          image: ghcr.io/joutio/app:1.1.0
+        - name: joutio-server
+          image: ghcr.io/joutio/server:0.0.1
           imagePullPolicy: IfNotPresent
           envFrom:
             - configMapRef:
-                name: joutio-app-config
-            # Les noms des secrets sont ceux sous lesquels ils ont été scellés (un SealedSecret est lié à son nom).
+                name: joutio-server-config
             - secretRef:
-                name: joutio-identity-secret
+                name: joutio-server-secret
             - secretRef:
-                name: joutio-identity-grafana
+                name: joutio-media-secret
             - secretRef:
-                name: joutio-identity-argocd
-            - secretRef:
-                name: joutio-identity-mail
-            - secretRef:
-                name: joutio-bff-media
+                name: joutio-broker-secret
             # Joueurs synthétiques des tests de charge (JOUTIO_LOADTEST_EMAIL_DOMAIN/CODE), absent hors campagne.
             - secretRef:
-                name: joutio-identity-loadtest
+                name: joutio-loadtest-secret
                 optional: true
           env:
             - name: SPRING_PROFILES_ACTIVE
@@ -63,17 +61,6 @@ spec:
                 secretKeyRef:
                   name: joutio-infra-secret
                   key: POSTGRES_PASSWORD
-            - name: JOUTIO_OAUTH2_GOOGLE_CLIENT_SECRET
-              valueFrom:
-                secretKeyRef:
-                  name: joutio-identity-secret
-                  key: JOUTIO_OAUTH2_GOOGLE_SECRET
-            - name: JOUTIO_OAUTH2_FACEBOOK_CLIENT_SECRET
-              valueFrom:
-                secretKeyRef:
-                  name: joutio-identity-facebook
-                  key: JOUTIO_OAUTH2_FACEBOOK_SECRET
-                  optional: true
           resources:
             requests:
               cpu: 500m
@@ -110,31 +97,47 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: joutio-app
+  name: joutio-server
   namespace: joutio-prod
   labels:
     app.kubernetes.io/part-of: joutio
-    app: joutio-app
+    app: joutio-server
 spec:
   selector:
-    app: joutio-app
+    app: joutio-server
   ports:
     - name: http
       protocol: TCP
       port: 80
       targetPort: 8080
 ---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: joutio-server
+  namespace: joutio-prod
+  labels:
+    app.kubernetes.io/part-of: joutio
+    app: joutio-server
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: joutio-server
+---
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: joutio-app-config
+  name: joutio-server-config
   namespace: joutio-prod
 data:
   JOUTIO_DB_HOST: postgres
   JOUTIO_DB_PORT: "5432"
-  JOUTIO_DB_NAME: joutio_app
+  JOUTIO_DB_NAME: joutio
   JOUTIO_DB_USERNAME: joutio
-  SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "20"
+  # Par instance : deux fois 15 sur les 50 connexions de Postgres.
+  SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "15"
+  JOUTIO_BROKER_HOST: rabbitmq
   MANAGEMENT_TRACING_SAMPLING_PROBABILITY: "0.01"
   # Les adresses des comptes staff : la liste fait foi, relue à chaque démarrage.
   JOUTIO_ADMIN_EMAILS: c.nadjim@gmail.com

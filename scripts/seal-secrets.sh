@@ -8,7 +8,8 @@
 #
 # Usage :
 #   ./scripts/seal-secrets.sh all
-#   ./scripts/seal-secrets.sh identity
+#   ./scripts/seal-secrets.sh server
+#   ./scripts/seal-secrets.sh broker
 #   ./scripts/seal-secrets.sh infra
 #   ./scripts/seal-secrets.sh ghcr-pull
 #   ./scripts/seal-secrets.sh monitoring
@@ -56,49 +57,31 @@ seal_minio() {
     --from-literal=MINIO_ROOT_PASSWORD="${MINIO_ROOT_PASSWORD:?MINIO_ROOT_PASSWORD manquant}"
 }
 
-# Utilisateur applicatif MinIO (créé par le hook d'init, injecté dans joutio-app).
-seal_bff_media() {
-  seal_generic joutio-prod joutio-bff-media apps/minio/media-sealed-secret.yml \
+# Utilisateur applicatif MinIO (créé par le hook d'init, injecté dans joutio-server).
+seal_media() {
+  seal_generic joutio-prod joutio-media-secret apps/minio/media-sealed-secret.yml \
     --from-literal=JOUTIO_MEDIA_ACCESS_KEY="${JOUTIO_MEDIA_ACCESS_KEY:?JOUTIO_MEDIA_ACCESS_KEY manquant}" \
     --from-literal=JOUTIO_MEDIA_SECRET_KEY="${JOUTIO_MEDIA_SECRET_KEY:?JOUTIO_MEDIA_SECRET_KEY manquant}"
 }
 
-# Les secrets `joutio-identity*` et `joutio-bff-media` sont lus par joutio-app. Ils gardent leur nom : un SealedSecret
-# est lié à son nom, les renommer obligerait à tout resceller.
-# Principal : clés de signature des jetons et client OAuth2 Google (login social).
-seal_identity() {
-  seal_generic joutio-prod joutio-identity-secret apps/app/sealed-secret.yml \
+# Tout ce que lit joutio-server : clés de signature des jetons, connexion Google et Facebook, envoi d'e-mails (Resend),
+# clients OIDC de Grafana et d'ArgoCD.
+seal_server() {
+  seal_generic joutio-prod joutio-server-secret apps/joutio-server/sealed-secret.yml \
     --from-literal=JOUTIO_IDENTITY_JWK="${IDENTITY_JWK:?IDENTITY_JWK manquant}" \
     --from-literal=JOUTIO_OAUTH2_GOOGLE_CLIENT_ID="${JOUTIO_OAUTH2_GOOGLE_CLIENT_ID:?JOUTIO_OAUTH2_GOOGLE_CLIENT_ID manquant}" \
-    --from-literal=JOUTIO_OAUTH2_GOOGLE_SECRET="${JOUTIO_OAUTH2_GOOGLE_SECRET:?JOUTIO_OAUTH2_GOOGLE_SECRET manquant}"
-}
-
-# Secret additionnel d'identity : App Secret Facebook (login social web/mobile).
-# Séparé du secret principal pour ne pas avoir à le resceller en entier.
-seal_identity_facebook() {
-  seal_generic joutio-prod joutio-identity-facebook apps/app/facebook-sealed-secret.yml \
-    --from-literal=JOUTIO_OAUTH2_FACEBOOK_SECRET="${JOUTIO_OAUTH2_FACEBOOK_SECRET:?JOUTIO_OAUTH2_FACEBOOK_SECRET manquant}"
-}
-
-# Secret additionnel d'identity : clé API Resend pour les codes de connexion OTP email.
-# Séparé du secret principal pour ne pas avoir à le resceller en entier.
-seal_identity_mail() {
-  seal_generic joutio-prod joutio-identity-mail apps/app/mail-sealed-secret.yml \
-    --from-literal=JOUTIO_MAIL_API_KEY="${JOUTIO_MAIL_API_KEY:?JOUTIO_MAIL_API_KEY manquant}"
-}
-
-# Secret additionnel d'identity : client OIDC `grafana` (confidentiel).
-# Séparé du secret principal pour ne pas avoir à le resceller en entier.
-seal_identity_grafana() {
-  seal_generic joutio-prod joutio-identity-grafana apps/app/grafana-sealed-secret.yml \
-    --from-literal=JOUTIO_GRAFANA_CLIENT_SECRET="${GRAFANA_OIDC_CLIENT_SECRET:?GRAFANA_OIDC_CLIENT_SECRET manquant}"
-}
-
-# Secret additionnel d'identity : client OIDC `argocd` (confidentiel).
-# Séparé du secret principal pour ne pas avoir à le resceller en entier.
-seal_identity_argocd() {
-  seal_generic joutio-prod joutio-identity-argocd apps/app/argocd-sealed-secret.yml \
+    --from-literal=JOUTIO_OAUTH2_GOOGLE_CLIENT_SECRET="${JOUTIO_OAUTH2_GOOGLE_SECRET:?JOUTIO_OAUTH2_GOOGLE_SECRET manquant}" \
+    --from-literal=JOUTIO_OAUTH2_FACEBOOK_CLIENT_SECRET="${JOUTIO_OAUTH2_FACEBOOK_SECRET:?JOUTIO_OAUTH2_FACEBOOK_SECRET manquant}" \
+    --from-literal=JOUTIO_MAIL_API_KEY="${JOUTIO_MAIL_API_KEY:?JOUTIO_MAIL_API_KEY manquant}" \
+    --from-literal=JOUTIO_GRAFANA_CLIENT_SECRET="${GRAFANA_OIDC_CLIENT_SECRET:?GRAFANA_OIDC_CLIENT_SECRET manquant}" \
     --from-literal=JOUTIO_ARGOCD_CLIENT_SECRET="${ARGOCD_OIDC_CLIENT_SECRET:?ARGOCD_OIDC_CLIENT_SECRET manquant}"
+}
+
+# Compte de RabbitMQ, lu par le courtier et par joutio-server.
+seal_broker() {
+  seal_generic joutio-prod joutio-broker-secret infrastructure/broker-sealed-secret.yml \
+    --from-literal=JOUTIO_BROKER_USERNAME="${JOUTIO_BROKER_USERNAME:?JOUTIO_BROKER_USERNAME manquant}" \
+    --from-literal=JOUTIO_BROKER_PASSWORD="${JOUTIO_BROKER_PASSWORD:?JOUTIO_BROKER_PASSWORD manquant}"
 }
 
 # Secret OIDC ArgoCD (namespace `argocd`) : lu par le rôle Ansible
@@ -164,34 +147,27 @@ seal_monitoring() {
 
 seal_all() {
   seal_infra
+  seal_broker
   seal_ghcr
-  seal_identity
-  if [ -n "${JOUTIO_OAUTH2_FACEBOOK_SECRET:-}" ]; then
-    seal_identity_facebook
-  else
-    echo "skip: identity-facebook (JOUTIO_OAUTH2_FACEBOOK_SECRET absent)"
-  fi
+  seal_server
   seal_minio
-  seal_bff_media
+  seal_media
 }
 
 case "${1:-all}" in
   all) seal_all ;;
-  identity) seal_identity ;;
-  identity-facebook) seal_identity_facebook ;;
-  identity-mail) seal_identity_mail ;;
-  identity-grafana) seal_identity_grafana ;;
-  identity-argocd) seal_identity_argocd ;;
-  argocd-oidc) seal_argocd_oidc ;;
+  server) seal_server ;;
   infra) seal_infra ;;
+  broker) seal_broker ;;
   ghcr-pull) seal_ghcr ;;
+  minio) seal_minio ;;
+  media) seal_media ;;
+  argocd-oidc) seal_argocd_oidc ;;
   argocd-repo-creds) seal_argocd_repo_creds ;;
   argocd-registry) seal_argocd_registry ;;
   monitoring) seal_monitoring ;;
-  minio) seal_minio ;;
-  bff-media) seal_bff_media ;;
   *)
-    echo "usage: $0 [all|infra|ghcr-pull|argocd-repo-creds|argocd-registry|monitoring|identity|identity-facebook|identity-mail|identity-grafana|identity-argocd|argocd-oidc|minio|bff-media]" >&2
+    echo "usage: $0 [all|server|infra|broker|ghcr-pull|minio|media|argocd-oidc|argocd-repo-creds|argocd-registry|monitoring]" >&2
     exit 1
     ;;
 esac

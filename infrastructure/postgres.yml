@@ -38,7 +38,7 @@ spec:
         - name: postgres
           image: postgres:16-alpine
           imagePullPolicy: IfNotPresent
-          # max_connections=50 : un pool Hikari de 20, l'exporteur, la sauvegarde et de la marge.
+          # max_connections=50 : deux pools Hikari de 15, l'exporteur, la sauvegarde et de la marge.
           # pg_stat_statements : requêtes par appels et par temps, lues par postgres-exporter
           # (dashboard `41-infra-data`) ; l'extension est créée par le Job `postgres-extensions`.
           args:
@@ -67,8 +67,6 @@ spec:
           volumeMounts:
             - name: postgres-data
               mountPath: /var/lib/postgresql/data
-            - name: init
-              mountPath: /docker-entrypoint-initdb.d
           livenessProbe:
             tcpSocket:
               port: 5432
@@ -79,10 +77,6 @@ spec:
               port: 5432
             initialDelaySeconds: 10
             periodSeconds: 10
-      volumes:
-        - name: init
-          configMap:
-            name: joutio-postgres-init
   volumeClaimTemplates:
     - metadata:
         name: postgres-data

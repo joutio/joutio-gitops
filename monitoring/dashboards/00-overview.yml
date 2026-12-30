@@ -1,4 +1,4 @@
-# Vue d'ensemble : état, BFF, Axon, ressources des Pi.
+# Vue d'ensemble : état, trafic joueur, ressources des Pi.
 # Le JSON ci-dessous est la source du dashboard : le modifier ici (un export Grafana se recolle tel quel).
 apiVersion: v1
 kind: ConfigMap
@@ -15,7 +15,7 @@ data:
     {
       "uid": "joutio-overview",
       "title": "00 · Vue d'ensemble",
-      "description": "État global : services, sondes, alertes, trafic joueur, Axon et ressources des Pi.",
+      "description": "État global : services, sondes, alertes, trafic joueur et ressources des Pi.",
       "tags": [
         "joutio",
         "overview"
@@ -358,8 +358,8 @@ data:
         },
         {
           "type": "stat",
-          "title": "Processors en erreur / en retard",
-          "description": "",
+          "title": "Réactions abandonnées",
+          "description": "Réactions à un événement mises de côté après 20 essais.",
           "targets": [
             {
               "refId": "A",
@@ -367,17 +367,8 @@ data:
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "sum(joutio_axon_event_processor_error) or vector(0)",
+              "expr": "max(joutio_reactions_abandoned{application=\"joutio-server\"}) or vector(0)",
               "legendFormat": "erreur"
-            },
-            {
-              "refId": "B",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${datasource}"
-              },
-              "expr": "count(joutio_axon_console_processor_caught_up == 0) or vector(0)",
-              "legendFormat": "en retard"
             }
           ],
           "fieldConfig": {
@@ -430,8 +421,8 @@ data:
         },
         {
           "type": "stat",
-          "title": "DLQ Axon",
-          "description": "Événements mis de côté par les processors.",
+          "title": "RabbitMQ DOWN",
+          "description": "Courtier du temps réel.",
           "targets": [
             {
               "refId": "A",
@@ -439,7 +430,7 @@ data:
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "sum(max by (application, processor) (joutio_axon_console_dlq_size)) or vector(0)",
+              "expr": "absent(up{job=\"rabbitmq\"} == 1) or vector(0)",
               "legendFormat": ""
             }
           ],
@@ -494,7 +485,7 @@ data:
         {
           "id": 8,
           "type": "row",
-          "title": "Joueurs (BFF)",
+          "title": "Joueurs",
           "collapsed": false,
           "gridPos": {
             "x": 0,
@@ -506,7 +497,7 @@ data:
         },
         {
           "type": "timeseries",
-          "title": "Requêtes /s (BFF, hors actuator)",
+          "title": "Requêtes /s (hors actuator)",
           "description": "",
           "datasource": {
             "type": "prometheus",
@@ -519,7 +510,7 @@ data:
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "sum by (outcome) (http:requests:rate5m{application=\"joutio-app\"})",
+              "expr": "sum by (outcome) (http:requests:rate5m{application=\"joutio-server\"})",
               "legendFormat": "{{outcome}}"
             }
           ],
@@ -577,7 +568,7 @@ data:
         },
         {
           "type": "timeseries",
-          "title": "Erreurs 5xx (BFF)",
+          "title": "Erreurs 5xx",
           "description": "",
           "datasource": {
             "type": "prometheus",
@@ -590,7 +581,7 @@ data:
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "sum(http:requests:rate5m{application=\"joutio-app\", outcome=\"SERVER_ERROR\"}) / clamp_min(sum(http:requests:rate5m{application=\"joutio-app\"}), 1e-9)",
+              "expr": "sum(http:requests:rate5m{application=\"joutio-server\", outcome=\"SERVER_ERROR\"}) / clamp_min(sum(http:requests:rate5m{application=\"joutio-server\"}), 1e-9)",
               "legendFormat": "5xx"
             }
           ],
@@ -660,7 +651,7 @@ data:
         },
         {
           "type": "timeseries",
-          "title": "Latence p95 (BFF)",
+          "title": "Latence p95",
           "description": "",
           "datasource": {
             "type": "prometheus",
@@ -673,7 +664,7 @@ data:
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "histogram_quantile(0.95, sum by (le) (http:requests_seconds_bucket:rate5m{application=\"joutio-app\"}))",
+              "expr": "histogram_quantile(0.95, sum by (le) (http:requests_seconds_bucket:rate5m{application=\"joutio-server\"}))",
               "legendFormat": "p95"
             }
           ],
@@ -742,166 +733,13 @@ data:
           }
         },
         {
-          "type": "timeseries",
-          "title": "Duels /min",
-          "description": "",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${datasource}"
-              },
-              "expr": "60 * sum(rate(joutio_axon_events_published_total{application=\"joutio-app\", name=\"GameCreatedEvent\"}[5m]))",
-              "legendFormat": "créés"
-            },
-            {
-              "refId": "B",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${datasource}"
-              },
-              "expr": "60 * sum(rate(joutio_axon_events_published_total{application=\"joutio-app\", name=\"GameEndedEvent\"}[5m]))",
-              "legendFormat": "terminés"
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "unit": "short",
-              "custom": {
-                "drawStyle": "line",
-                "lineWidth": 1,
-                "fillOpacity": 10,
-                "showPoints": "never",
-                "spanNulls": false,
-                "stacking": {
-                  "mode": "none",
-                  "group": "A"
-                }
-              },
-              "min": 0,
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "green",
-                    "value": null
-                  }
-                ]
-              }
-            },
-            "overrides": []
-          },
-          "options": {
-            "legend": {
-              "displayMode": "table",
-              "placement": "bottom",
-              "calcs": [
-                "mean",
-                "max",
-                "lastNotNull"
-              ],
-              "showLegend": true,
-              "sortBy": "Max",
-              "sortDesc": true
-            },
-            "tooltip": {
-              "mode": "multi",
-              "sort": "desc"
-            }
-          },
-          "id": 12,
-          "gridPos": {
-            "x": 0,
-            "y": 14,
-            "w": 12,
-            "h": 8
-          }
-        },
-        {
-          "type": "timeseries",
-          "title": "Échecs de préparation de salle (par heure)",
-          "description": "Diagnostic : dashboard 50 · Logs, recherche « Échec de salle ».",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${datasource}"
-              },
-              "expr": "sum by (reason) (increase(joutio_room_failures_total[1h]))",
-              "legendFormat": "{{reason}}"
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "unit": "short",
-              "custom": {
-                "drawStyle": "bars",
-                "lineWidth": 1,
-                "fillOpacity": 60,
-                "showPoints": "never",
-                "spanNulls": false,
-                "stacking": {
-                  "mode": "none",
-                  "group": "A"
-                }
-              },
-              "min": 0,
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "green",
-                    "value": null
-                  }
-                ]
-              }
-            },
-            "overrides": []
-          },
-          "options": {
-            "legend": {
-              "displayMode": "table",
-              "placement": "bottom",
-              "calcs": [
-                "mean",
-                "max",
-                "lastNotNull"
-              ],
-              "showLegend": true,
-              "sortBy": "Max",
-              "sortDesc": true
-            },
-            "tooltip": {
-              "mode": "multi",
-              "sort": "desc"
-            }
-          },
-          "id": 13,
-          "gridPos": {
-            "x": 12,
-            "y": 14,
-            "w": 12,
-            "h": 8
-          }
-        },
-        {
           "id": 14,
           "type": "row",
           "title": "Ressources des Pi",
           "collapsed": false,
           "gridPos": {
             "x": 0,
-            "y": 22,
+            "y": 14,
             "w": 24,
             "h": 1
           },
@@ -986,7 +824,7 @@ data:
           "id": 15,
           "gridPos": {
             "x": 0,
-            "y": 23,
+            "y": 15,
             "w": 8,
             "h": 8
           }
@@ -1069,7 +907,7 @@ data:
           "id": 16,
           "gridPos": {
             "x": 8,
-            "y": 23,
+            "y": 15,
             "w": 8,
             "h": 8
           }
@@ -1153,7 +991,7 @@ data:
           "id": 17,
           "gridPos": {
             "x": 16,
-            "y": 23,
+            "y": 15,
             "w": 8,
             "h": 8
           }
@@ -1211,7 +1049,7 @@ data:
           "id": 18,
           "gridPos": {
             "x": 0,
-            "y": 31,
+            "y": 23,
             "w": 8,
             "h": 8
           },
@@ -1273,7 +1111,7 @@ data:
           "id": 19,
           "gridPos": {
             "x": 8,
-            "y": 31,
+            "y": 23,
             "w": 8,
             "h": 8
           },
@@ -1340,7 +1178,7 @@ data:
           "id": 20,
           "gridPos": {
             "x": 16,
-            "y": 31,
+            "y": 23,
             "w": 4,
             "h": 8
           },
@@ -1416,7 +1254,7 @@ data:
           "id": 21,
           "gridPos": {
             "x": 20,
-            "y": 31,
+            "y": 23,
             "w": 4,
             "h": 8
           },

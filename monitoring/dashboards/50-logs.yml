@@ -368,7 +368,7 @@ data:
           "id": 10,
           "type": "timeseries",
           "title": "Volume par service",
-          "description": "Toutes lignes confondues (JSON et texte : nginx, postgres, kafka…).",
+          "description": "Toutes lignes confondues (JSON et texte : nginx, postgres, rabbitmq…).",
           "datasource": {
             "type": "loki",
             "uid": "loki"
@@ -626,7 +626,7 @@ data:
         {
           "id": 17,
           "type": "logs",
-          "title": "Logs sources texte (nginx, postgres, kafka, ...)",
+          "title": "Logs sources texte (nginx, postgres, rabbitmq, ...)",
           "description": "Lignes non JSON (infra/conteneurs) filtrées par Service / Recherche.",
           "datasource": {
             "type": "loki",

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Reset « base saine » de la prod Joutio : purge Postgres (volume neuf),
-# reconstruit l'infra vierge (base `joutio_app` vide) puis resynchronise les applications
+# reconstruit l'infra vierge (base `joutio` vide) puis resynchronise les applications
 # (Flyway + seeders idempotents).
 #
 # EFFACE TOUTES LES DONNÉES (comptes, parties, follows, classements, activité,
@@ -16,7 +16,7 @@
 #   ./scripts/reset.sh --yes --media   # purge en plus le bucket média (MinIO)
 #
 # --media : vide le bucket `joutio-media` (objets + bucket), le recrée (lecture publique,
-# écriture joutio-app) puis **republie les images du seed** depuis le workspace. À lancer avec le
+# écriture joutio-server) puis **republie les images du seed** depuis le workspace. À lancer avec le
 # lot qui change les visuels du seed.
 #
 set -euo pipefail
@@ -25,12 +25,10 @@ JOUTIO_NS="${JOUTIO_NS:-joutio-prod}"
 ARGOCD_NS="${ARGOCD_NS:-argocd}"
 
 # app-of-apps + infra + applications : on coupe leur auto-sync pendant la purge.
-APPS=(joutio-root joutio-infrastructure joutio-app joutio-web)
+APPS=(joutio-root joutio-infrastructure joutio-server joutio-web)
 
 # Applications à resynchroniser après recréation de l'infra.
-SERVICES=(joutio-app joutio-web)
-
-DBS=(joutio_app)
+SERVICES=(joutio-server joutio-web)
 
 ASSUME_YES="false"
 MEDIA="false"
@@ -88,7 +86,7 @@ MEDIA_BUCKET="${MEDIA_BUCKET:-joutio-media}"
 purge_media() {
   # Réutilise le client MinIO du hook `minio-init` (image déjà tirée, secrets scellés du
   # cluster) : supprime le bucket puis rejoue l'init idempotent (bucket + lecture publique +
-  # utilisateur d'écriture de joutio-app).
+  # utilisateur d'écriture de joutio-server).
   kubectl -n "${JOUTIO_NS}" delete job media-purge --ignore-not-found >/dev/null
   kubectl -n "${JOUTIO_NS}" apply -f - >/dev/null <<EOF
 apiVersion: batch/v1
@@ -123,7 +121,7 @@ spec:
             - secretRef:
                 name: joutio-minio-secret
             - secretRef:
-                name: joutio-bff-media
+                name: joutio-media-secret
           volumeMounts:
             - name: config
               mountPath: /config
@@ -154,9 +152,9 @@ publish_seed_images() {
     return 0
   fi
   local access secret
-  access="$(kubectl -n "${JOUTIO_NS}" get secret joutio-bff-media \
+  access="$(kubectl -n "${JOUTIO_NS}" get secret joutio-media-secret \
     -o jsonpath='{.data.JOUTIO_MEDIA_ACCESS_KEY}' | base64 -d)"
-  secret="$(kubectl -n "${JOUTIO_NS}" get secret joutio-bff-media \
+  secret="$(kubectl -n "${JOUTIO_NS}" get secret joutio-media-secret \
     -o jsonpath='{.data.JOUTIO_MEDIA_SECRET_KEY}' | base64 -d)"
   if ! MINIO_ENDPOINT="${MEDIA_PUBLISH_ENDPOINT:-https://media.joutio.com}" \
       MINIO_BUCKET="${MEDIA_BUCKET}" \
@@ -170,7 +168,9 @@ publish_seed_images() {
   fi
 }
 
-log "Contexte kubectl : $(kubectl config current-context 2>/dev/null || echo '?')"log "1/8 Désactivation de l'auto-sync ArgoCD"
+log "Contexte kubectl : $(kubectl config current-context 2>/dev/null || echo '?')"
+
+log "1/8 Désactivation de l'auto-sync ArgoCD"
 for app in "${APPS[@]}"; do
   if autosync_off "${app}"; then echo "  - ${app}"; else warn "ignoré (absent) : ${app}"; fi
 done
@@ -185,27 +185,24 @@ kubectl -n "${JOUTIO_NS}" delete pvc postgres-data-postgres-0 --ignore-not-found
 kubectl -n "${JOUTIO_NS}" delete pvc -l app=postgres --ignore-not-found
 
 if [[ "${MEDIA}" == "true" ]]; then
-  log "3bis/8 Purge du bucket média (MinIO) + recréation (lecture publique, écriture joutio-app)"
+  log "3bis/8 Purge du bucket média (MinIO) + recréation (lecture publique, écriture joutio-server)"
   purge_media || true
 fi
 
-log "4/8 Recréation de l'infra (Postgres vierge, base joutio_app)"
+log "4/8 Recréation de l'infra (Postgres vierge, base joutio)"
 argocd_sync joutio-infrastructure
 wait_synced joutio-infrastructure 300 || true
 
 log "5/8 Attente de Postgres"
 kubectl -n "${JOUTIO_NS}" rollout status statefulset/postgres --timeout=300s
 kubectl -n "${JOUTIO_NS}" exec statefulset/postgres -- pg_isready -U joutio
-for db in "${DBS[@]}"; do
-  for _ in $(seq 1 60); do
-    if kubectl -n "${JOUTIO_NS}" exec statefulset/postgres -- \
-        psql -U joutio -d "${db}" -c 'SELECT 1' >/dev/null 2>&1; then
-      break
-    fi
-    sleep 2
-  done
-  echo "  - base prête : ${db}"
+for _ in $(seq 1 60); do
+  if kubectl -n "${JOUTIO_NS}" exec statefulset/postgres -- psql -U joutio -d joutio -c 'SELECT 1' >/dev/null 2>&1; then
+    break
+  fi
+  sleep 2
 done
+echo "  - base prête : joutio"
 
 log "6/8 Reconstruction des services (Flyway + seeders)"
 for app in "${SERVICES[@]}"; do
@@ -235,13 +232,9 @@ done
 log "8/8 Vérifications"
 kubectl -n "${JOUTIO_NS}" get pods
 echo
-echo "  # bases disponibles :"
-kubectl -n "${JOUTIO_NS}" exec statefulset/postgres -- psql -U joutio -lqt \
-  | cut -d'|' -f1 | sed 's/ //g' | grep joutio_ || true
-echo
 echo "  # sujets de départ :"
 kubectl -n "${JOUTIO_NS}" exec statefulset/postgres -- \
-  psql -U joutio -d joutio_app -tAc "SELECT status, count(*) FROM topic GROUP BY status;" || true
+  psql -U joutio -d joutio -tAc "SELECT status, count(*) FROM topic GROUP BY status;" || true
 
 log "Terminé : infra vierge + données reseedées."
 
