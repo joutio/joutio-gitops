@@ -13,7 +13,7 @@ spec:
   source:
     repoURL: https://open-telemetry.github.io/opentelemetry-helm-charts
     chart: opentelemetry-collector
-    targetRevision: 0.173.1
+    targetRevision: 0.185.0
     helm:
       releaseName: otel-collector
       values: |
